@@ -221,7 +221,7 @@ fn list(dir: &Path, size: usize) -> windows::core::Result<()> {
     write("DisplayIcon", &exe.to_string_lossy())?;
     write("InstallLocation", &dir.to_string_lossy())?;
     write("UninstallString", &format!("\"{}\" {}", exe.display(), super::UNINSTALL))?;
-    write("URLInfoAbout", crate::update::PAGE)?;
+    write("URLInfoAbout", crate::update::EDITION_PAGE)?;
     write_number("EstimatedSize", (size / 1024) as u32)?;
     write_number("NoModify", 1)?;
     write_number("NoRepair", 1)

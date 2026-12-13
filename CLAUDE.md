@@ -186,7 +186,8 @@ is installed only on a click.
   project's releases.** They are signed with the key in `res\update-key.txt`
   and would replace it. `FEED` is only `PIXELPERCH_FEED`; without it `UPDATES`
   is false, the General page has no updates switch, and Data & about offers
-  "See releases" at `PIXELPERCH_PAGE` instead. A release of this edition needs
+  "See releases" at `EDITION_PAGE` instead (this repository; another fork sets
+  `PIXELPERCH_PAGE` while building). A release of this edition needs
   its own key (`make-keys.ps1` on the release PC), its own feed, and
   `release.ps1` changed so it no longer clears the feed variable.
 

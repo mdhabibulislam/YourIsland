@@ -20,11 +20,12 @@ use crate::store::STORE;
 use crate::window::tray::TrayCommand;
 use offer::{Found, Offer};
 
-pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
-/// Where people can support the project with a coffee or a monthly amount.
+/// Where people can support Rover1218, who made PixelPerch
+/// (https://github.com/Rover1218/PixelPerch), the project YourIsland is built
+/// on, with a coffee or a monthly amount.
 pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
 /// Where the newest release keeps its files. This edition is a fork of
-/// YourIsland: the original project's releases are signed with the key this
+/// PixelPerch: the original project's releases are signed with the key this
 /// build trusts, and installing one would replace this edition with the
 /// original. So it never looks there by itself, only at a feed of its own,
 /// set while building (`PIXELPERCH_FEED`, with that edition's own key in
@@ -32,10 +33,10 @@ pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
 const FEED: Option<&str> = option_env!("PIXELPERCH_FEED");
 /// Whether this build can update itself.
 pub const UPDATES: bool = FEED.is_some();
-/// This edition's own page, set while building; the original's otherwise.
+/// YourIsland's own page; a build for another fork can set its own.
 pub const EDITION_PAGE: &str = match option_env!("PIXELPERCH_PAGE") {
     Some(p) => p,
-    None => PAGE,
+    None => "https://github.com/mdhabibulislam/YourIsland",
 };
 const SETUP: &str = "YourIsland-Setup.exe";
 const EVERY: Duration = Duration::from_secs(10 * 60);
@@ -237,6 +238,7 @@ mod tests {
         // They are signed with a key this build trusts and would replace it.
         assert!(FEED.is_none_or(|f| !f.to_lowercase().contains("rover1218/pixelperch")));
         assert_eq!(UPDATES, FEED.is_some());
+        assert!(!EDITION_PAGE.to_lowercase().contains("rover1218"), "See releases must open this edition's own page");
     }
 
     fn offer() -> Offer {

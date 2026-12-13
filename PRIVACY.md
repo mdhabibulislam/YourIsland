@@ -54,5 +54,5 @@ privacy rules apply. Nothing is sold or given to anyone else.
 
 ## Questions
 
-Open an issue in YourIsland's repository. Don't put
+[Open an issue](https://github.com/mdhabibulislam/YourIsland/issues). Don't put
 anything private in it: everyone can read it.

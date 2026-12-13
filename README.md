@@ -6,12 +6,13 @@
 
 **A Dynamic Island for Windows 11: notifications, calls, battery and devices at the top of your screen. One small program, written in Rust.**
 
+[![Latest release](https://img.shields.io/github/v/release/mdhabibulislam/YourIsland)](https://github.com/mdhabibulislam/YourIsland/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 ![Rust](https://img.shields.io/badge/written%20in-Rust-B7410E)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-2EA44F)
 
-### [⬇ Download the latest release](../../releases/latest)
+### [⬇ Download YourIsland-Setup.exe](https://github.com/mdhabibulislam/YourIsland/releases/latest/download/YourIsland-Setup.exe)
 
 <img src="docs/pictures/popup-call.png" width="640" alt="An incoming call on the island, labelled as a simulation">
 
@@ -64,7 +65,7 @@ notification permission.
 ### With the setup file
 
 1. Download
-   [YourIsland-Setup.exe](../../releases/latest)
+   [YourIsland-Setup.exe](https://github.com/mdhabibulislam/YourIsland/releases/latest/download/YourIsland-Setup.exe)
    and open it.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
@@ -293,7 +294,7 @@ banners off per app in Windows, and the island shows them instead.
 media controls. Browsers, Spotify and most players do.
 
 **Something is wrong.**
-[Open an issue](../../issues) and say what
+[Open an issue](https://github.com/mdhabibulislam/YourIsland/issues) and say what
 you did, what happened, and your Windows version.
 
 ## Build it yourself
