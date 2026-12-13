@@ -31,6 +31,20 @@ settings and more. If you like, it also replaces the taskbar with a glass dock.
 
 ![The closed island](docs/pictures/closed.png)
 
+## Advanced Dynamic Island edition
+
+This copy is the **Advanced Dynamic Island** edition of PixelPerch. On top of
+everything below, it adds:
+
+- **Notifications your way**: Windows only, Mirror, or Island only, with an
+  Unread filter, search, priority apps and history kept in memory.
+- **Call cards** that offer only what Windows really allows, and never pretend.
+- **Charger, battery, Bluetooth, USB, Wi-Fi, screens and sound output** popups.
+- **A colour editor** with presets, gradients, borders, opacity and position.
+- **Diagnostics**, with test popups labelled as simulations.
+
+Read [what it adds, and where Windows sets the limits](docs/advanced-dynamic-island.md).
+
 ## Contents
 
 [Install](#install) · [The island](#the-island) · [The dock](#the-dock) ·
@@ -211,6 +225,10 @@ go on to the next file; Space or Esc closes it.
 
 **From the Microsoft Store:** the Store updates it.
 
+**This edition** doesn't install the original project's updates. It updates
+only from a feed of its own; without one, **Settings, Data & about** links to
+its releases.
+
 **With the setup file:** PixelPerch looks for a new version here on GitHub
 every ten minutes. When there is one, an **Update** button shows in the island.
 One click puts it in place, and your settings stay. Nothing is installed without that click, and only
@@ -232,7 +250,7 @@ files is sent.
 
 | Service | When | What it gets |
 |---|---|---|
-| GitHub | only with the setup file's copy: every ten minutes, with "Look for updates" on | a request for the newest version |
+| GitHub | only with the setup file's copy: every ten minutes, with "Look for updates" on (this edition: only when it was built with a feed of its own) | a request for the newest version |
 | Open-Meteo | in the Widgets tab, once you typed a place | that place |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
@@ -274,8 +292,9 @@ bin in the tab deletes what was counted.
 
 ## Questions
 
-**I see every notification twice.** Windows still shows its own banner. Turn
-off "Show notification banners" in Windows Settings, System, Notifications.
+**I see every notification twice.** Windows still shows its own banner. In
+**Settings, Notifications**, choose **Island only** and follow the steps: you turn
+banners off per app in Windows, and the island shows them instead.
 
 **A song doesn't show up.** The app that plays it must appear in Windows' own
 media controls. Browsers, Spotify and most players do.

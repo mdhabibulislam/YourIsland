@@ -1,0 +1,209 @@
+# Text of the Advanced Dynamic Island edition that stays in English in every language.
+# The app shows English where a language file has no line for a text.
+# One English text per line, exactly as in keys.txt. Translating one: add it to the
+# language files and take it out of here.
+0 turns it off
+1 screen
+A kind level to unplug at
+Accent
+Accept and Decline appear only where Windows really carries them out.
+Accept, decline, mute and end from the island where Windows allows it
+After Windows lets them go; in memory only, gone when PixelPerch quits
+Allowed
+Answer
+Answering…
+App notification
+Around an incoming call
+Audio output
+Back online
+Battery at 80%
+Battery low
+Battery saver
+Battery very low
+Bluetooth device
+Bluetooth watcher
+Border
+Border width
+Mirror
+Built-in themes are copied first, so they stay as they are
+Call apps
+Call ended
+Call state
+Caller
+Calls
+Calls come before everything else
+Center
+Changes go to a copy of this theme, "custom"
+Changes go to your theme "{}"
+Charged to 80%
+Charger
+Charger and battery news
+Charger connected
+Charger disconnected
+Charger, battery and the devices you connect
+Charging
+Colours
+Comes before everything but an incoming call
+Connected and disconnected, with their battery when they tell it
+Connected or disconnected
+Connections
+Copied. Paste it to share or keep the theme.
+Copy a name first, then click Rename.
+Critical battery
+Decline
+Delete
+Delivery
+Diagnostics
+Diagnostics hold states, never what a notification or caller said.
+Disconnected
+Earlier, kept until PixelPerch quits
+End call
+Ending…
+Everything here has been seen
+Export
+For Island Only, turn off Banners for those apps in Windows' Settings;
+Fully charged
+Gap from the side
+Glass (blur)
+Gradient angle
+Gradient to
+Headphones or speakers took over
+Hidden
+Icons
+Import
+In your Screenshots folder
+Incoming and ongoing calls on the island
+Incoming call
+Incoming calls
+Island only
+Island only shows apps whose banners you turned off in Windows
+Joined, left, lost or back
+Kept notifications live in memory only and are gone when it quits.
+Kept while the pointer is on it
+Low battery
+Missed call
+Mute
+New notification
+No
+No answer from the phone; try it there
+No internet
+No phone is connected as a phone line
+None
+None yet.
+Not available: {}
+Not set up: open the Notifications tab and click Set up
+Nothing is counted or reported: PixelPerch has no telemetry.
+Nothing matches
+Nothing unread
+Notification
+Notification text
+Notifications kept
+Notifications tab is off
+Notifications, calls and devices are read on this PC and never sent anywhere.
+Off in Windows' Animation effects makes every change instant
+On battery
+On hold
+On the island's popups; the tab always shows all of it
+On this PC
+Opacity
+Open Phone Link
+Open Windows notification settings
+Open app
+Package identity
+Paste
+Phone Link
+Phone Link and call apps
+Phone Link has no public way for other apps to answer calls. Its calls show here
+Phone lines are not available
+Phone lines aren't running
+PixelPerch can't read notifications yet: with banners off they would go unseen.
+Plug in now
+Plug in soon
+Plugged in or pulled out
+Plugged in or removed
+Position
+Power connected
+Priority apps
+Privacy
+Reading notifications
+Recent problems
+Rename to the copied name
+Restore Windows notifications
+Restore original
+Ringing pulse
+Saved to your Screenshots folder by Windows or Snipping Tool
+Screen connected
+Screen disconnected
+Screenshot saved
+Screenshots
+Search looks at the app, title and text
+See releases
+See-through
+Show calls
+Shown on the island with a Simulation tag; nothing real happens.
+Simulation
+Solid
+Starting…
+Status
+Stays on this PC
+Switched on or off
+Teams, WhatsApp and others that announce calls in a notification
+Test caller
+Test device
+Test notification
+Test popups
+That didn't work from here
+The call can't do that now
+The call has already ended
+The clipboard has no colour, like #1E90FF or 30,144,255.
+The clipboard has no theme. Export one first.
+The clipboard is busy; try again.
+The connection to the phone was lost
+The connection was lost
+The phone didn't answer in time
+Their notifications come first; add one from the Notifications tab
+This PC has no phone line service
+This edition doesn't update itself
+This is how a notification looks on the island
+Time on the island
+Title and text
+Title only
+Turned off in Windows' privacy settings
+USB device
+USB device connected
+USB device removed
+USB devices
+Unknown caller
+Unplugging now is kind to the battery
+Unread
+Waiting for Windows
+What the island shows, and what it keeps
+What works on this PC, and test popups
+When it sits left or right
+Where along the top edge the island sits
+Where they pop up
+Who is calling; answer on Phone Link's own notification
+Wi-Fi and internet
+Wi-Fi connected
+Wi-Fi disconnected
+Windows doesn't let PixelPerch use phone lines
+Windows has no way for an app to hide another app's banners.
+Windows only
+Windows phone line
+Windows phone lines
+Windows' lock screen covers the island, so nothing of it shows there.
+Working: {}
+Yes
+You can unplug the charger
+they stay in the notification centre and show here.
+with who is calling; answer them on Phone Link's own notification, which stays on.
+{} left
+{} screens
+{} until full
+Midnight
+Ocean Blue
+Emerald
+Lavender
+Crimson
+Frosted Glass
+Liquid Glass

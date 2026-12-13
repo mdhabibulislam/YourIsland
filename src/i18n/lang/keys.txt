@@ -1,29 +1,40 @@
 +{} background
 +{} more
 0 min
+0 turns it off
 1 event
+1 screen
 7 days
+A kind level to unplug at
 A note before events
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
 About this PC
+Accent
 Accent colour
+Accept and Decline appear only where Windows really carries them out.
+Accept, decline, mute and end from the island where Windows allows it
 Accessibility
 Activation
 Add a reminder, e.g. Meeting 15:30
 Add a time, like 6pm or tomorrow
 Add your own
+After Windows lets them go; in memory only, gone when PixelPerch quits
 Airplane mode
 All
 All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
+Allowed
 Alt+Space
 Always
 Animation speed
 Anime
+Answer
+Answering…
 App
+App notification
 Appearance
 Apps listed in the Task Manager tab
 Apps not kept
@@ -31,32 +42,60 @@ Apps on each screen
 Apps show up here once they play something.
 Apps, Windows settings and your files, by name
 Area
+Around an incoming call
 Assistants
+Audio output
 Auto
 Auto-hide
 Automatic
+Back online
 Background
+Battery at 80%
+Battery low
 Battery opens
+Battery saver
+Battery very low
 Behaviour
 Black
 Bluetooth
 Bluetooth and devices
+Bluetooth device
 Bluetooth devices
 Bluetooth is off
+Bluetooth watcher
+Border
+Border width
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Built-in themes are copied first, so they stay as they are
 Busy
 CPU
 Calendar
+Call apps
+Call ended
+Call state
+Caller
+Calls
+Calls come before everything else
 Calm
 Camera
 Can't be read
 Cancel
 Caps Lock
 Cast
+Center
 Change
+Changes go to a copy of this theme, "custom"
+Changes go to your theme "{}"
 Changing…
+Charged to 80%
+Charger
+Charger and battery news
+Charger connected
+Charger disconnected
+Charger, battery and the devices you connect
+Charging
 Check for updates
 Checking the link…
 Choose files
@@ -87,15 +126,22 @@ Closing…
 Cloudy
 Color filters
 Colors
+Colours
 Colours of the island
+Comes before everything but an incoming call
 Connect
 Connected
+Connected and disconnected, with their battery when they tell it
+Connected or disconnected
 Connected, secured
+Connections
 Convert
 Convert files
 Converted
 Copied, and kept in the Tools tab
+Copied. Paste it to share or keep the theme.
 Copy
+Copy a name first, then click Rename.
 Copy screenshots
 Copy text, links, pictures or files and they show up here
 Copy the ICS link, then press Paste link.
@@ -106,6 +152,8 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
 Counts an app's new notifications on its icon
+Crimson
+Critical battery
 Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Space
@@ -115,11 +163,17 @@ Data & about
 Data folder
 Data usage
 Date and time
+Decline
 Default apps
+Delete
 Delete it?
 Delete settings and history too
+Delivery
 Desktop PCs only
+Diagnostics
+Diagnostics hold states, never what a notification or caller said.
 Disconnect
+Disconnected
 Display
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
@@ -130,13 +184,19 @@ Drop files here
 Drop pictures, videos or documents here
 Duplicate
 Dynamic Island and dock
+Earlier, kept until PixelPerch quits
+Emerald
 Empty pill
 End
+End call
 End task
+Ending…
 Energy saver
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
 Events from the calendars you use
 Every screen
+Everything here has been seen
+Export
 Extend
 Fetched from LRCLIB using only the song title and artist
 File shelf
@@ -154,18 +214,22 @@ Folder with 10,000 items or more
 Folder with {} items
 Follow mouse
 Fonts
+For Island Only, turn off Banners for those apps in Windows' Settings;
 For the weather in the Widgets tab
 Force end
 Forest
 Found 1 event in {} ✓
 Found {} events in {} ✓
 From the section you switch "Daily" on for in the Wallpapers tab
+Frosted Glass
 Full over maximised windows
 Full width
+Fully charged
 GPU
 Game Mode
 Games and videos get the whole screen
 Gap from edge
+Gap from the side
 Gap from top
 General
 Get LibreOffice
@@ -173,12 +237,17 @@ Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
 Glass
+Glass (blur)
 Google Calendar, Outlook or Todoist, by their secret link
+Gradient angle
+Gradient to
 Graphite
 Hang from the edge like the notch, or float above it
 Hanging
 Hanging joins the top edge like a laptop notch
+Headphones or speakers took over
 Heavy rain
+Hidden
 Hidden (password). Click to copy it again.
 Hidden on screen and encrypted for your Windows account
 Hide in fullscreen
@@ -194,10 +263,16 @@ How thick the dock is
 How thick the line is over maximised windows
 Icon size
 Icon zoom
+Icons
 Icons grow under the pointer
 Images
+Import
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
+In your Screenshots folder
 In {} days
+Incoming and ongoing calls on the island
+Incoming call
+Incoming calls
 Install
 Install and restart
 Install update
@@ -208,6 +283,8 @@ Into Word it needs Office or LibreOffice
 Into another format
 Island
 Island in the music's colour
+Island only
+Island only shows apps whose banners you turned off in Windows
 It couldn't be put in that folder: {}
 It couldn't be saved
 It couldn't be started: {}
@@ -218,17 +295,21 @@ It stays on your PC. Off in Settings, Tabs.
 Items to keep
 Its settings and history are gone too.
 Its settings are kept for the next time.
+Joined, left, lost or back
 Keep on the shelf
 Keep password copies
 Keep pill
 Keep room for the island
 Keep what you copy
 Kept in the Tools tab
+Kept notifications live in memory only and are gone when it quits.
+Kept while the pointer is on it
 Keyboard language
 Language
 Language and region
 Last: {}
 Last: {} · {}
+Lavender
 Left
 Length
 LibreOffice couldn't convert that file
@@ -237,6 +318,7 @@ LibreOffice took too long
 Light
 Line on Show desktop
 Links
+Liquid Glass
 Live captions
 Loading controls…
 Location
@@ -246,6 +328,7 @@ Looking for apps on this PC…
 Looking outside…
 Looking…
 Looking… Windows may ask for your location first
+Low battery
 Lyrics and colours while something plays
 Magnifier
 Main screen
@@ -259,8 +342,11 @@ Microphone in use
 Microphone is muted
 Microphone mute
 Microphone on the dock
+Midnight
 Minimal
+Mirror
 Mirror Windows notifications in the island
+Missed call
 Mobile hotspot
 Mobile hotspot isn't available on this connection
 Mono
@@ -276,6 +362,7 @@ Mouse
 Move
 Multitasking
 Music
+Mute
 Muted
 Muted apps
 NET
@@ -288,6 +375,7 @@ Network and internet
 Network on the dock
 Never
 New note
+New notification
 New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
@@ -295,32 +383,40 @@ Next to the original, which is unchanged
 Next: {}
 Night light
 Night light can't be changed on this Windows build
+No
 No AI apps found on this PC.
 No Wi-Fi adapter
+No answer from the phone; try it there
 No app is playing sound
 No app matches
+No internet
 No lyrics for this track
 No matches
 No more fit
 No networks found
 No output device
 No paired devices
+No phone is connected as a phone line
 No place by that name
 No screenshot
 No sound device
 No wireless displays found
+None
+None yet.
 None. Use the bell-off button on a notification to mute its app.
 None. Use the button on a clipboard item to skip its app.
 Normal
 Not adjustable on this screen
 Not all converted
 Not available
+Not available: {}
 Not connected
 Not converted
 Not converted: {}
 Not converted: {} and {} more
 Not read yet
 Not set up
+Not set up: open the Notifications tab and click Set up
 Not supported on this Windows build
 Not there now
 Notch
@@ -328,37 +424,55 @@ Notes
 Nothing came out of that file
 Nothing copied yet
 Nothing counted here yet
+Nothing is counted or reported: PixelPerch has no telemetry.
+Nothing matches
 Nothing on this day
 Nothing playing
+Nothing unread
+Notification
 Notification access is off
+Notification text
 Notifications
 Notifications aren't set up: {}. You can do it later in the Notifications tab.
 Notifications couldn't be set up: {}
 Notifications in the island
+Notifications kept
 Notifications need your permission
+Notifications tab is off
+Notifications, calls and devices are read on this PC and never sent anywhere.
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
 Ocean
+Ocean Blue
 Of the words in the island, the dock and Settings
 Off
+Off in Windows' Animation effects makes every change instant
 Off: nothing is counted. It never leaves your PC.
 Office couldn't be started
 Office couldn't convert that file
 Office took too long
 On
 On GitHub, every 10 minutes; they are installed when you say so
+On battery
+On hold
+On the island's popups; the tab always shows all of it
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
+On this PC
 One moment
 Only icons on the buttons
 Only read: PixelPerch never changes your calendar.
 Only that screen's
+Opacity
 Open
 Open Google Calendar's settings with the button below.
 Open Outlook's shared calendar settings with the button below.
+Open Phone Link
 Open PixelPerch when you sign in
 Open Todoist's integration settings with the button below.
+Open Windows notification settings
 Open after hovering
+Open app
 Open config file
 Open corners
 Open data folder
@@ -371,19 +485,27 @@ Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
 Over maximised windows
 PC screen only
+Package identity
 Paired
 Partly cloudy
+Paste
 Paste link
 Paste on click
 Pause notch
 Paused
 Permission wasn't given
+Phone Link
+Phone Link and call apps
+Phone Link has no public way for other apps to answer calls. Its calls show here
+Phone lines are not available
+Phone lines aren't running
 Photos
 Pick an area or a window, from any app
 Pin to taskbar
 Pinned items are always kept
 PixelPerch Settings
 PixelPerch Setup
+PixelPerch can't read notifications yet: with banners off they would go unseen.
 PixelPerch is removed
 PixelPerch is running
 PixelPerch is still in use: {}
@@ -393,13 +515,20 @@ PixelPerch needs Windows 11.
 PixelPerch's controls on the island, or Windows' quick settings
 PixelPerch's own dock
 Player to follow
-Pop up when Windows' banners are off
+Plug in now
+Plug in soon
+Plugged in or pulled out
+Plugged in or removed
 Popup time
 Popups
+Position
 Power and battery
+Power connected
 Press Enter to save
 Preview files with Space
 Printers and scanners
+Priority apps
+Privacy
 Privacy and security
 Project
 Project page
@@ -411,8 +540,10 @@ Quick settings button
 Quit
 RAM
 Rain
+Reading notifications
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
+Recent problems
 Recovery
 Reminder
 Remote Desktop
@@ -420,28 +551,40 @@ Remove
 Remove PixelPerch
 Remove PixelPerch from this PC?
 Removing. Windows may ask for your permission…
+Rename to the copied name
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
+Restore Windows notifications
+Restore original
 Right
+Ringing pulse
 Rose
 Same as Windows
 Saved as {}
 Saved just now
+Saved to your Screenshots folder by Windows or Snipping Tool
 Saved {} ago
 Say Yes when Windows asks
 Screen
+Screen connected
+Screen disconnected
 Screen time
 Screens
 Screenshot
 Screenshot key
+Screenshot saved
 Screenshot taken
+Screenshots
 Scroll over the dock to turn the volume
 Search
 Search key
+Search looks at the app, title and text
 Search on the dock
 Search the web for “{}”
 Second screen only
 Secured
+See releases
+See-through
 Set up
 Setting up
 Settings
@@ -450,6 +593,7 @@ Settings error
 Shape
 Show Windows taskbar
 Show Windows' taskbar
+Show calls
 Show desktop
 Show hidden icons
 Show it
@@ -457,13 +601,16 @@ Show notch
 Show notifications
 Show tray icon
 Showers
+Shown on the island with a Simulation tag; nothing real happens.
 Shown when you have more than one; a click switches
 Shows when it's muted or in use; a click opens its settings
 Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
+Simulation
 Size
 Snow
+Solid
 Solid when closed
 Some files are still in use: {}
 Sound
@@ -475,14 +622,18 @@ Start
 Start button
 Start settings
 Start with Windows
+Starting…
 Startup apps
 Startup, updates and where the island shows
+Status
+Stays on this PC
 Sticky keys
 Sticky keys aren't available
 Stopped; the rest wasn't converted
 Storage
 Sunset
 Support PixelPerch
+Switched on or off
 Synced lyrics
 Tabs
 Task Manager
@@ -491,13 +642,19 @@ Task Manager rows
 Taskbar
 Taskbar settings
 Tasks
+Teams, WhatsApp and others that announce calls in a notification
 Temperature
+Test caller
+Test device
+Test notification
+Test popups
 Text
 Text size
 That PDF can't be read
 That calendar is here already.
 That device can only be connected from Windows' Bluetooth settings
 That didn't work
+That didn't work from here
 That file can't be read
 That file has a password
 That file has no name
@@ -509,13 +666,21 @@ That picture couldn't be written
 That time is over
 The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
+The call can't do that now
+The call has already ended
+The clipboard has no colour, like #1E90FF or 30,144,255.
 The clipboard has no link or program path.
+The clipboard has no theme. Export one first.
+The clipboard is busy; try again.
 The closed island stays a thin line; hover it to see the music
+The connection to the phone was lost
+The connection was lost
 The dock sits in the middle of this edge
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
 The notch already shows the time when nothing is playing
 The one playing
+The phone didn't answer in time
 The picture service didn't answer
 The shelf is full
 The update couldn't be put in place. Nothing has changed.
@@ -523,6 +688,7 @@ The update is being fetched again
 The weather service didn't answer
 The window couldn't be opened.
 Their copies stay out of the history
+Their notifications come first; add one from the Notifications tab
 Theme
 Theme, shape and size of the island
 Themes
@@ -535,16 +701,22 @@ These never pop up
 Thin line
 Thin line thickness
 Thin line while music plays
+This PC has no phone line service
+This edition doesn't update itself
 This file can't be made into that format
 This file can't be read: {}
 This file couldn't be converted
 This file isn't whole ({} names)
 This is PixelPerch {}
+This is how a notification looks on the island
 This is the newest
 This needs Microsoft Office or LibreOffice
 Thunderstorm
+Time on the island
 Time's up
 Timer
+Title and text
+Title only
 To drag out again anywhere
 To {}  ·  {}%
 Today
@@ -560,15 +732,22 @@ Try again
 Try another word, or another tab
 Turn auto-hide off
 Turn auto-hide on
-Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
+Turned off in Windows' privacy settings
 Type your town to see it here
 Typing
+USB device
+USB device connected
+USB device removed
+USB devices
 Under the record: the apps' icons, without their names
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
+Unknown caller
 Unknown title
 Unpin from taskbar
+Unplugging now is kind to the battery
+Unread
 Unread badges
 Until {}
 Untitled window
@@ -589,23 +768,33 @@ Volume per app
 Volume with the wheel
 Volume, Wi-Fi and more in one click
 Wait for this one first
+Waiting for Windows
 Wallpaper
 Wallpapers
 Weather
 Website
 What drops down from the island
 What the closed island shows
+What the island shows, and what it keeps
+What works on this PC, and test popups
 What you copy, kept for later
 Whatever you start shows up here
+When it sits left or right
 When nothing is playing
 When several apps have music, the island shows this one
 Where PixelPerch goes
+Where along the top edge the island sits
+Where they pop up
 Where things are kept, and the version
 Which assistants the AI tab shows
 Which monitor shows the island
 Which tabs the open island has, and their keys
 While something plays
+Who is calling; answer on Phone Link's own notification
 Wi-Fi
+Wi-Fi and internet
+Wi-Fi connected
+Wi-Fi disconnected
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is
 Widgets
@@ -625,14 +814,20 @@ Windows didn't change the mobile hotspot
 Windows didn't take the certificate
 Windows didn't take the picture
 Windows didn't turn {} on
+Windows doesn't let PixelPerch use phone lines
 Windows go under the dock
 Windows has no support for this file's format
+Windows has no way for an app to hide another app's banners.
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.
 Windows kept {} on
 Windows notifications in the island
+Windows only
+Windows phone line
+Windows phone lines
 Windows refused the change
 Windows refused the change ({})
 Windows' folder wasn't found
+Windows' lock screen covers the island, so nothing of it shows there.
 Windows' picture support is missing
 Windows' search isn't running, so files are left out
 Wired
@@ -642,9 +837,12 @@ With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…
+Working: {}
 Write something down…
 W{}
+Yes
 Yesterday
+You can unplug the charger
 You're all caught up
 Your calendars
 Your info
@@ -656,7 +854,9 @@ not on this PC yet
 now
 permission wasn't given
 there is no app to update
+they stay in the notification centre and show here.
 under 1 min
+with who is calling; answer them on Phone Link's own notification, which stays on.
 {} PDFs
 {} a day
 {} bytes
@@ -670,13 +870,16 @@ under 1 min
 {} is out of range
 {} is ready
 {} is taken by another app. Pick other keys in Settings, Tabs.
+{} left
 {} min
 {} more, scroll here
 {} on the shelf
 {} pictures
 {} presentations
+{} screens
 {} sound files
 {} spreadsheets
+{} until full
 {} videos
 {} — {} windows
 {}, feels like {}

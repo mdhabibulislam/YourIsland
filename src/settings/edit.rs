@@ -88,6 +88,45 @@ pub fn save_key(table: &str, key: &str, value: &str) -> Result<crate::config::Co
 
 /// Sets several keys of one table at once.
 pub fn save_keys(table: &str, keys: &[(&str, &str)]) -> Result<crate::config::Config, String> {
+    save_with(|old| keys.iter().fold(old.to_string(), |text, (key, value)| set_value(&text, table, key, value))).map_err(|e| format!("{table} {keys:?}: {e}"))
+}
+
+/// `text` without `[table]` and its keys; the rest exactly as it was.
+pub fn remove_table(text: &str, table: &str) -> String {
+    let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let lines: Vec<&str> = text.lines().collect();
+    let h = format!("[{table}]");
+    let Some(start) = lines.iter().position(|l| l.trim() == h) else { return text.to_string() };
+    let is_header = |l: &str| l.trim_start().starts_with('[') && !l.contains('=');
+    let mut end = lines[start + 1..].iter().position(|l| is_header(l)).map_or(lines.len(), |i| start + 1 + i);
+    // A blank line before the next table stays, as the gap between the others.
+    while end > start + 1 && end < lines.len() && lines[end - 1].trim().is_empty() {
+        end -= 1;
+    }
+    let mut kept: Vec<&str> = lines[..start].to_vec();
+    // The blank line that stood before it goes too.
+    if kept.last().is_some_and(|l| l.trim().is_empty()) && end < lines.len() {
+        kept.pop();
+    }
+    kept.extend(&lines[end..]);
+    let mut out = kept.join(nl);
+    if !out.is_empty() {
+        out.push_str(nl);
+    }
+    out
+}
+
+/// `text` with the header `[from]` named `[to]`.
+pub fn rename_table(text: &str, from: &str, to: &str) -> String {
+    let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let h = format!("[{from}]");
+    let mut out: String = text.lines().map(|l| if l.trim() == h { format!("[{to}]") } else { l.to_string() }).collect::<Vec<_>>().join(nl);
+    out.push_str(nl);
+    out
+}
+
+/// Changes config.toml with `change`, if the config still loads after it.
+pub fn save_with(change: impl FnOnce(&str) -> String) -> Result<crate::config::Config, String> {
     let path = crate::config::config_path();
     let old = match std::fs::read_to_string(&path) {
         Ok(t) => t,
@@ -95,8 +134,8 @@ pub fn save_keys(table: &str, keys: &[(&str, &str)]) -> Result<crate::config::Co
         // Locked or damaged: writing now would lose every other setting.
         Err(e) => return Err(format!("can't read the settings: {e}")),
     };
-    let new = keys.iter().fold(old, |text, (key, value)| set_value(&text, table, key, value));
-    let cfg = crate::config::parse(&new).map_err(|e| format!("refused {table} {keys:?}: {e}"))?;
+    let new = change(&old);
+    let cfg = crate::config::parse(&new).map_err(|e| format!("refused: {e}"))?;
     let tmp = path.with_extension("toml.tmp");
     std::fs::write(&tmp, &new).and_then(|_| std::fs::rename(&tmp, &path)).map_err(|e| format!("save failed: {e}"))?;
     Ok(cfg)
@@ -123,6 +162,15 @@ mod tests {
             set_value(t, "island", "hover_delay_ms", "400"),
             "# mine\n[island]\n# delay\nhover_delay_ms = 400\nshape = \"hanging\"\n"
         );
+    }
+
+    #[test]
+    fn a_theme_can_be_taken_out_or_renamed_and_the_rest_stays() {
+        let t = "theme = \"mine\"\n\n[themes.mine]\ntint = \"#101010\"\n\n[island]\nshape = \"hanging\"\n";
+        assert_eq!(remove_table(t, "themes.mine"), "theme = \"mine\"\n\n[island]\nshape = \"hanging\"\n");
+        assert_eq!(remove_table("[themes.mine]\ntint = \"#101010\"\n", "themes.mine"), "");
+        assert_eq!(remove_table(t, "themes.other"), t, "nothing to take out");
+        assert_eq!(rename_table(t, "themes.mine", "themes.night"), t.replace("[themes.mine]", "[themes.night]"));
     }
 
     #[test]

@@ -34,6 +34,8 @@ pub enum Action {
     SetVolume(f32),
     /// Mute or unmute the speakers, from the volume bar's icon.
     ToggleMute,
+    /// A button on a popup (a call's Accept, Decline, End, Mute...).
+    Popup(crate::popups::PopupAction),
 }
 
 /// A clickable rectangle (DIPs, relative to the island content) and what it does.

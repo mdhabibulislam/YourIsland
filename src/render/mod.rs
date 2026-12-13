@@ -30,6 +30,15 @@ pub fn transparency_enabled() -> bool {
     r.is_err() || v != 0
 }
 
+/// Windows' "Animation effects" switch (Settings > Accessibility > Visual
+/// effects). Off: the island changes size at once instead of springing.
+pub fn motion_on() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW};
+    let mut on = windows::core::BOOL(1);
+    let ok = unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some((&raw mut on).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) };
+    ok.is_err() || on.as_bool()
+}
+
 /// The glass tint to use. With Windows' transparency effects off there is no
 /// blur behind it, so the tint gets denser to keep text readable.
 pub fn glass_tint(tint: Rgba, blur: bool) -> Rgba {

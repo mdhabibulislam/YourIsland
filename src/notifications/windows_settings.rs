@@ -3,6 +3,7 @@
 
 use windows::core::{HSTRING, PCWSTR, w};
 
+use crate::config::Delivery;
 use crate::controls::registry::read_number;
 
 /// Where Windows keeps them, one key per app under it.
@@ -31,10 +32,15 @@ pub fn allowed(all: Option<u32>, app: Option<u32>, banner: Option<u32>) -> Allow
     }
 }
 
-/// Whether it pops up on the island: as Windows would, or also with its
-/// banners off when the person wants it only here (#24).
-pub fn pops(allowed: Allowed, without_banners: bool) -> bool {
-    allowed == Allowed::Banner || (without_banners && allowed == Allowed::ListOnly)
+/// Whether it pops up on the island in the chosen delivery mode: never
+/// (Windows only), when Windows shows a banner for it too (mirror), or also
+/// with its banners off, for someone who wants it only here (#24).
+pub fn delivers(allowed: Allowed, delivery: Delivery) -> bool {
+    match delivery {
+        Delivery::Windows => false,
+        Delivery::Mirror => allowed == Allowed::Banner,
+        Delivery::Island => allowed != Allowed::Nothing,
+    }
 }
 
 /// Windows' settings for the app with this id, read now. Only read, never
@@ -69,10 +75,18 @@ mod tests {
 
     #[test]
     fn with_banners_off_in_windows_it_pops_up_only_when_asked_to() {
-        assert!(pops(Allowed::Banner, false));
-        assert!(!pops(Allowed::ListOnly, false));
-        assert!(pops(Allowed::ListOnly, true));
-        assert!(!pops(Allowed::Nothing, true), "turned off in Windows stays off");
+        assert!(delivers(Allowed::Banner, Delivery::Mirror));
+        assert!(!delivers(Allowed::ListOnly, Delivery::Mirror));
+        assert!(delivers(Allowed::ListOnly, Delivery::Island));
+        assert!(!delivers(Allowed::Nothing, Delivery::Island), "turned off in Windows stays off");
+    }
+
+    #[test]
+    fn windows_only_leaves_every_notification_to_windows() {
+        for a in [Allowed::Banner, Allowed::ListOnly, Allowed::Nothing] {
+            assert!(!delivers(a, Delivery::Windows));
+        }
+        assert!(delivers(Allowed::Banner, Delivery::Island), "island only shows them before banners are turned off too");
     }
 
     #[test]

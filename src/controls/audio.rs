@@ -172,7 +172,7 @@ fn device_id(d: &IMMDevice) -> Option<String> {
     }
 }
 
-fn friendly_name(d: &IMMDevice) -> Option<String> {
+pub(crate) fn friendly_name(d: &IMMDevice) -> Option<String> {
     unsafe {
         let store = d.OpenPropertyStore(STGM_READ).ok()?;
         let v = store.GetValue(&PKEY_Device_FriendlyName).ok()?;

@@ -23,7 +23,8 @@ use windows::core::{HSTRING, Result, w};
 use crate::i18n::{tr, trf};
 use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
-    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
+    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_SIMULATE,
+    WM_APP_TRAY,
 };
 use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
 use crate::log;
@@ -34,7 +35,10 @@ use crate::panels::{Ctx, Panel, PanelId, panel_order};
 use crate::popups::sources::{self, AudioWatch, BluetoothWatch};
 use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
-use crate::popups::{self as popup, PopupKind, PopupQueue};
+use crate::calls::{CallBook, CallCmd, CallNews, CallState, Change, Provider, ProviderStatus, lines::Lines};
+use crate::popups::power::{self, PowerState};
+use crate::popups::system::{self as system_news, NetWatch, ShotWatch, UsbWatch};
+use crate::popups::{self as popup, PopupAction, PopupKind, PopupQueue, Simulation, Times};
 use crate::preview::{Preview, Signal};
 use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size};
 use crate::render::device::RenderDevice;
@@ -116,6 +120,18 @@ const WHEEL_NOTCH: i32 = 120;
 const FADE_OUT_MS: i64 = 90;
 const FADE_IN_MS: i64 = 160;
 const FADE_IN_DELAY_MS: i64 = 90;
+/// Once a second while a call shows: its time, its pill, late answers.
+const TIMER_CALL: usize = 14;
+const CALL_TICK_MS: u32 = 1000;
+/// About 12 frames a second for the waves around a ringing call.
+const RING_TICK_MS: u32 = 80;
+/// A call that has just connected shows its buttons this long, then the pill.
+const CALL_FULL_MS: u64 = 6000;
+/// A call that only an app's notification announced, and whose notification
+/// never went, is taken to be over after this long.
+const RING_MAX_MS: u64 = 75_000;
+/// The stand-in provider of a simulated call answers after this long.
+const SIM_ANSWER_MS: u64 = 700;
 
 pub struct App {
     pub cfg: ConfigHolder,
@@ -170,6 +186,25 @@ pub struct App {
     popups: PopupQueue,
     /// Popups that wait until the island can show them.
     waiting: Vec<PopupKind>,
+    /// Calls the island knows of, and the rules for their states.
+    calls: CallBook,
+    /// Windows' own phone lines, while `calls.windows_lines` is on.
+    lines: Option<Lines>,
+    /// A call going on shows its buttons until this tick, then the pill.
+    call_full_until: u64,
+    /// When each ringing call was first seen (tick ms).
+    ring_since: Vec<(String, u64)>,
+    /// Simulated calls made so far, for their keys.
+    sim_calls: u32,
+    /// Charger, battery level and energy saver news from Windows.
+    power: Vec<windows::Win32::System::Power::HPOWERNOTIFY>,
+    power_state: PowerState,
+    /// System news: USB devices, Wi-Fi and the internet, screenshots.
+    usb: Option<UsbWatch>,
+    net: Option<NetWatch>,
+    shots: Option<ShotWatch>,
+    /// The sound output last seen, to tell when another took over.
+    output: Option<String>,
     audio: Option<AudioWatch>,
     bluetooth: Option<BluetoothWatch>,
     /// Holds the volume keys so only the notch shows the volume popup.
@@ -256,12 +291,61 @@ fn tab_on_open(popup: Option<&PopupKind>, ids: &[PanelId], active: usize) -> usi
     }
 }
 
-/// The app a click on `popup` opens: a notification's, when known.
+/// The app a click on `popup` opens: a notification's or a missed call's,
+/// when known.
 fn app_of_popup(popup: Option<&PopupKind>) -> Option<&str> {
     match popup {
         Some(PopupKind::Notification { aumid, .. }) if !aumid.is_empty() => Some(aumid),
+        Some(PopupKind::MissedCall(call)) if !call.open.is_empty() => Some(&call.open),
+        Some(PopupKind::Simulated(k)) => app_of_popup(Some(k)),
         _ => None,
     }
+}
+
+/// Whether the popup takes clicks: it opens an app or has buttons. The
+/// others let clicks through to what is under them.
+fn popup_takes_clicks(popup: Option<&PopupKind>) -> bool {
+    app_of_popup(popup).is_some() || popup.is_some_and(PopupKind::is_call_card)
+}
+
+/// Whether hovering the popup opens the island; not over a call's buttons.
+fn hover_opens(popup: Option<&PopupKind>) -> bool {
+    !popup.is_some_and(PopupKind::is_call_card)
+}
+
+/// The popup for a call card, simulated ones tagged as such.
+fn call_popup(call: crate::calls::Call, compact: bool) -> PopupKind {
+    let simulated = call.provider == Provider::Simulation;
+    let k = PopupKind::Call { call, compact };
+    if simulated { PopupKind::Simulated(Box::new(k)) } else { k }
+}
+
+/// How long the island's animations take next to the usual ones: its speed
+/// setting, or as short as can be with Windows' "Animation effects" off.
+fn island_pace(i: &crate::config::IslandCfg) -> f32 {
+    if crate::render::motion_on() { i.speed.pace() } else { 0.25 }
+}
+
+/// Whether system news on `topic` is wanted (`popups.*`).
+fn system_news_on(p: &crate::config::PopupsCfg, topic: popup::Topic) -> bool {
+    use popup::Topic;
+    match topic {
+        Topic::Usb => p.usb,
+        Topic::Display => p.displays,
+        Topic::Wifi | Topic::Internet => p.network,
+        Topic::AudioOutput => p.audio_output,
+        Topic::Screenshot => p.screenshots,
+    }
+}
+
+fn now_unix_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
+/// Whether a call should show small now: going on, past its first seconds,
+/// and not just asked to show its buttons.
+fn call_compact(state: CallState, now_ms: u64, full_until: u64) -> bool {
+    state.is_live() && state != CallState::Ending && now_ms >= full_until
 }
 
 fn panel_ids(cfg: &Config) -> Vec<PanelId> {
@@ -301,6 +385,7 @@ impl App {
         let mut visual = IslandVisual::new(&dev, hwnd)?;
         visual.content_from_island();
         visual.set_theme(cfg.active_theme())?;
+        visual.set_pace(island_pace(&cfg.island));
         let monitor = choose_monitor(&cfg).unwrap_or(MonitorInfo {
             id: String::new(),
             rect: RectI { left: 0, top: 0, right: 1920, bottom: 1080 },
@@ -349,6 +434,17 @@ impl App {
             half_char: None,
             popups: PopupQueue::default(),
             waiting: Vec::new(),
+            calls: CallBook::default(),
+            lines: None,
+            call_full_until: 0,
+            ring_since: Vec::new(),
+            sim_calls: 0,
+            power: Vec::new(),
+            power_state: PowerState::default(),
+            usb: None,
+            net: None,
+            shots: None,
+            output: None,
             audio: None,
             bluetooth: None,
             volume_keys: None,
@@ -397,7 +493,7 @@ impl App {
         let p = self.cfg.current.popups.clone();
         let hwnd = self.hwnd();
         let t = &self.cfg.current.taskbar;
-        if p.volume || p.mic || (t.enabled && t.mic) {
+        if p.volume || p.mic || (t.enabled && t.mic) || p.audio_output {
             if self.audio.is_none() {
                 self.audio = AudioWatch::new(self.tx.clone())
                     .inspect_err(|e| log::debug(&format!("audio watch failed: {e}")))
@@ -425,12 +521,29 @@ impl App {
         if p.bluetooth {
             if self.bluetooth.is_none() {
                 self.bluetooth = BluetoothWatch::new(self.tx.clone())
-                    .inspect_err(|e| log::debug(&format!("bluetooth watch failed: {e}")))
+                    .inspect_err(|e| {
+                        log::debug(&format!("bluetooth watch failed: {e}"));
+                        crate::diag::note("Bluetooth can't be watched on this PC");
+                    })
                     .ok();
             }
         } else {
             self.bluetooth = None;
         }
+        crate::diag::set_bluetooth(self.bluetooth.is_some());
+        let b = &self.cfg.current.battery;
+        let battery_news = b.charger || b.full || b.at_80 || b.low > 0 || b.critical > 0 || b.saver;
+        if battery_news && self.power.is_empty() {
+            self.power = power::register(hwnd);
+            // The starting point: what is already so isn't news.
+            self.power_state = PowerState::default();
+            self.on_power();
+        } else if !battery_news && !self.power.is_empty() {
+            power::unregister(std::mem::take(&mut self.power));
+        }
+        crate::diag::set_power(!self.power.is_empty());
+        self.update_system_news(&p);
+        self.update_calls();
         if p.volume {
             if self.volume_keys.is_none() {
                 self.volume_keys = VolumeKeys::start().inspect_err(|e| log::debug(e)).ok();
@@ -446,6 +559,56 @@ impl App {
             self.preview = None;
         } else if self.preview.is_none() {
             self.preview = Some(Preview::start(self.tx.clone(), TIMER_PREVIEW));
+        }
+    }
+
+    /// Starts the watchers of system news that are switched on and stops the
+    /// others. Each waits for Windows to tell it; none polls.
+    fn update_system_news(&mut self, p: &crate::config::PopupsCfg) {
+        fn keep<T>(slot: &mut Option<T>, on: bool, what: &str, start: impl FnOnce() -> windows::core::Result<T>) {
+            if !on {
+                *slot = None;
+            } else if slot.is_none() {
+                *slot = start()
+                    .inspect_err(|e| {
+                        system_news::failed(what, e);
+                        crate::diag::note(&format!("{what} news can't be watched on this PC"));
+                    })
+                    .ok();
+            }
+        }
+        let tx = self.tx.clone();
+        keep(&mut self.usb, p.usb, "USB", || UsbWatch::start(tx));
+        let tx = self.tx.clone();
+        keep(&mut self.net, p.network, "Network", || NetWatch::start(tx));
+        let tx = self.tx.clone();
+        keep(&mut self.shots, p.screenshots, "Screenshot", || ShotWatch::start(crate::tools::capture::folder(), tx));
+        // The sound output's name comes with the volume watcher.
+        if p.audio_output && self.audio.is_none() {
+            self.audio = AudioWatch::new(self.tx.clone()).inspect_err(|e| log::debug(&format!("audio watch failed: {e}"))).ok();
+        }
+        self.output = self.audio.as_ref().and_then(AudioWatch::output_name);
+    }
+
+    /// Windows' default sound output changed: says which one took over.
+    fn on_output_changed(&mut self) {
+        let now = self.audio.as_ref().and_then(AudioWatch::output_name);
+        let before = std::mem::replace(&mut self.output, now.clone());
+        if let (Some(_), Some(name)) = (before.as_ref(), now) {
+            if before.as_deref() != Some(name.as_str()) && self.cfg.current.popups.audio_output {
+                self.push_popup(PopupKind::System { topic: popup::Topic::AudioOutput, title: tr("Sound output").to_string(), detail: name, ok: true });
+            }
+        }
+    }
+
+    /// The screens changed: a screen more or fewer is news, a new
+    /// resolution isn't.
+    fn on_screens_changed(&mut self, before: usize) {
+        let now = self.monitor_count;
+        if now != before && now > 0 && self.cfg.current.popups.displays {
+            let title = if now > before { tr("Screen connected") } else { tr("Screen disconnected") };
+            let detail = if now == 1 { tr("1 screen").to_string() } else { trf("{} screens", &[&now]) };
+            self.push_popup(PopupKind::System { topic: popup::Topic::Display, title: title.to_string(), detail, ok: now > before });
         }
     }
 
@@ -610,20 +773,51 @@ impl App {
         unsafe { GetTickCount64() }
     }
 
-    /// Queues a popup and shows it unless the island is open, hidden or paused.
+    /// How long popups stay, from the settings.
+    fn popup_times(&self) -> Times {
+        Times { level: self.cfg.current.popups.duration_ms as u64, notification: self.cfg.current.notifications.popup_ms() }
+    }
+
+    /// Queues a popup and shows it unless the island is open, hidden or
+    /// paused. A ringing call closes the open island: it can't wait.
     fn push_popup(&mut self, k: PopupKind) {
+        let ringing = k.is_call_card() && k.sticky() && k.priority() >= popup::priority::INCOMING_CALL;
+        if ringing && self.size == SizeClass::Expanded && !self.paused && self.presence != Presence::Hidden {
+            self.collapse();
+            self.waiting.extend(self.popups.clear());
+            self.waiting.retain(|w| w.call_key().is_none() || w.call_key() != k.call_key() || !w.is_call_card());
+            self.popups.push(k, Self::now_ms(), self.popup_times());
+            self.show_waiting();
+            self.show_current_popup();
+            return;
+        }
         if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
             if k.can_wait() {
+                // Only the latest state of a call waits.
+                if k.is_call_card() {
+                    self.waiting.retain(|w| !(w.is_call_card() && w.call_key() == k.call_key()));
+                }
                 self.waiting.push(k);
             }
             return;
         }
-        let dur = self.cfg.current.popups.duration_ms as u64;
-        if k.doubles_windows() {
-            popup::osd::keep_away(dur.max(OSD_AWAY_MS));
+        let times = self.popup_times();
+        let doubles = k.doubles_windows();
+        if !self.popups.push(k, Self::now_ms(), times) {
+            return;
         }
-        self.popups.push(k, Self::now_ms(), dur);
+        if doubles {
+            popup::osd::keep_away(times.level.max(OSD_AWAY_MS));
+        }
         self.show_current_popup();
+    }
+
+    /// A call's card goes, wherever it waits.
+    fn remove_call_card(&mut self, key: &str) {
+        self.waiting.retain(|w| !(w.is_call_card() && w.call_key() == Some(key)));
+        if self.popups.remove(|k| k.is_call_card() && k.call_key() == Some(key), Self::now_ms()) {
+            self.show_current_popup();
+        }
     }
 
     /// The island can be seen again, closed: what has waited for that.
@@ -638,9 +832,7 @@ impl App {
     fn show_current_popup(&mut self) {
         let now = Self::now_ms();
         let current = self.popups.current(now);
-        // A notification can be clicked to open its app; the rest let
-        // clicks through to what is under them.
-        let clickable = app_of_popup(current).is_some();
+        let clickable = popup_takes_clicks(current);
         let showing = current.map(PopupKind::size);
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
@@ -676,6 +868,7 @@ impl App {
                 SetTimer(Some(self.hwnd()), TIMER_POPUP, wait, None);
             }
         }
+        self.update_call_tick();
     }
 
     /// Back to the closed island from a popup.
@@ -684,6 +877,207 @@ impl App {
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("popup close failed: {e}"));
         }
+    }
+
+    /// Whether a ringing call ripples: switched on, and Windows plays animations.
+    fn ring_pulse(&self) -> bool {
+        self.cfg.current.calls.ring_animation && crate::render::motion_on()
+    }
+
+    /// Ticks once a second while there are calls, and only then; quicker
+    /// while a ringing call ripples on the island.
+    fn update_call_tick(&self) {
+        let want = !self.calls.calls().is_empty() || self.calls.waiting();
+        let rippling = self.size.is_popup() && self.ring_pulse() && self.popups.showing().is_some_and(popup::rings);
+        unsafe {
+            if want {
+                SetTimer(Some(self.hwnd()), TIMER_CALL, if rippling { RING_TICK_MS } else { CALL_TICK_MS }, None);
+            } else {
+                let _ = KillTimer(Some(self.hwnd()), TIMER_CALL);
+            }
+        }
+    }
+
+    /// A provider's news about a call.
+    fn on_call_news(&mut self, news: CallNews) {
+        if let CallNews::Status { provider, status } = &news {
+            crate::diag::set_provider(*provider, status.clone());
+            if let ProviderStatus::Unavailable(why) = status {
+                crate::diag::note(why);
+            }
+        }
+        if !self.cfg.current.calls.enabled {
+            return;
+        }
+        let changes = self.calls.apply(news, Self::now_ms());
+        self.apply_call_changes(changes);
+    }
+
+    /// What the calls' changes mean for the island.
+    fn apply_call_changes(&mut self, changes: Vec<Change>) {
+        let now = Self::now_ms();
+        for c in changes {
+            match c {
+                Change::Show(call) => {
+                    if call.state.is_ringing() && !self.ring_since.iter().any(|(k, _)| *k == call.key) {
+                        self.ring_since.push((call.key.clone(), now));
+                    }
+                    // Just connected: its buttons show for a while.
+                    if call.state == CallState::Active && call.since_ms.is_some_and(|s| now.saturating_sub(s) < CALL_TICK_MS as u64) {
+                        self.call_full_until = now + CALL_FULL_MS;
+                    }
+                    let compact = call_compact(call.state, now, self.call_full_until);
+                    self.push_popup(call_popup(call, compact));
+                }
+                Change::Missed(call) => {
+                    if self.cfg.current.calls.enabled {
+                        let simulated = call.provider == Provider::Simulation;
+                        let k = PopupKind::MissedCall(call);
+                        self.push_popup(if simulated { PopupKind::Simulated(Box::new(k)) } else { k });
+                    }
+                }
+                Change::Remove(key) => {
+                    self.ring_since.retain(|(k, _)| *k != key);
+                    self.remove_call_card(&key);
+                }
+            }
+        }
+        self.update_call_tick();
+    }
+
+    /// Once a second with calls: late answers count as failed, a call that
+    /// only a notification announced ends after a while, a call going on
+    /// turns into its pill, and its time moves on.
+    fn on_call_tick(&mut self) {
+        let now = Self::now_ms();
+        let mut changes = self.calls.overdue(now);
+        let stale: Vec<String> = self
+            .ring_since
+            .iter()
+            .filter(|(k, at)| now.saturating_sub(*at) >= RING_MAX_MS && self.calls.get(k).is_some_and(|c| c.provider == Provider::Notified && c.state.is_ringing()))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for key in stale {
+            changes.extend(self.calls.apply(CallNews::Gone { key }, now));
+        }
+        self.apply_call_changes(changes);
+        // The pill once the first seconds are over.
+        let current: Option<crate::calls::Call> = self.calls.calls().iter().find(|c| c.state.is_live()).cloned();
+        if let Some(call) = current {
+            let compact = call_compact(call.state, now, self.call_full_until);
+            let shown = self.popups.current(now).map(|k| k.size() == SizeClass::Level);
+            if shown.is_some() && shown != Some(compact) && self.popups.current(now).is_some_and(|k| k.call_key() == Some(call.key.as_str())) {
+                self.push_popup(call_popup(call, compact));
+                return;
+            }
+        }
+        if self.size.is_popup() && self.popups.current(now).is_some_and(PopupKind::is_call_card) {
+            self.redraw();
+        }
+        self.update_call_tick();
+    }
+
+    /// A button on a popup was clicked.
+    fn on_popup_action(&mut self, a: PopupAction) {
+        let now = Self::now_ms();
+        match a {
+            PopupAction::CallDetails => {
+                self.call_full_until = now + CALL_FULL_MS;
+                if let Some(call) = self.calls.calls().iter().find(|c| c.state.is_live()).cloned() {
+                    self.push_popup(call_popup(call, false));
+                }
+            }
+            PopupAction::Call(key, CallCmd::Open) => {
+                if let Some(app) = self.calls.get(&key).map(|c| c.open.clone()).filter(|o| !o.is_empty()) {
+                    // Checked and opened as a shell item, never as a command line.
+                    crate::taskbar::pins::launch_app(&app);
+                    self.dwell.block_until_leave();
+                }
+            }
+            PopupAction::Call(key, cmd) => {
+                let Some(call) = self.calls.press(&key, cmd, now) else { return };
+                let provider = call.provider;
+                self.call_full_until = now + CALL_FULL_MS;
+                self.push_popup(call_popup(call, false));
+                match provider {
+                    Provider::Lines => match &self.lines {
+                        Some(l) => l.command(&key, cmd),
+                        None => {
+                            let why = Some(tr("Phone lines aren't running").to_string());
+                            let changes = self.calls.apply(CallNews::Done { key, cmd, ok: false, why }, now);
+                            self.apply_call_changes(changes);
+                        }
+                    },
+                    Provider::Simulation => self.simulated_provider(key, cmd),
+                    // Its cards never offer more than Open.
+                    Provider::Notified => {}
+                }
+                self.update_call_tick();
+            }
+        }
+    }
+
+    /// The stand-in provider of a simulated call: it confirms what was asked
+    /// a moment later, as a real one would, through the same news.
+    fn simulated_provider(&self, key: String, cmd: CallCmd) {
+        let tx = self.tx.clone();
+        let call = self.calls.get(&key).cloned();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(SIM_ANSWER_MS));
+            let news = match (cmd, call) {
+                (CallCmd::Accept, Some(mut call)) => {
+                    call.state = CallState::Active;
+                    CallNews::Seen { call }
+                }
+                (CallCmd::Decline | CallCmd::End, _) => CallNews::Gone { key },
+                (CallCmd::Mute(_), _) => CallNews::Done { key, cmd, ok: true, why: None },
+                _ => return,
+            };
+            tx.send(AppEvent::Call(news));
+        });
+    }
+
+    /// A test popup asked for in Settings, Diagnostics.
+    fn simulate(&mut self, s: Simulation) {
+        match s.popup(now_unix_ms()) {
+            Some(k) => self.push_popup(k),
+            None => {
+                self.sim_calls += 1;
+                let call = Simulation::call(&format!("sim:{}", self.sim_calls));
+                self.on_call_news(CallNews::Seen { call });
+            }
+        }
+    }
+
+    /// Windows says the power changed: what that means for the island.
+    fn on_power(&mut self) {
+        let news = self.power_state.next(power::read(), &self.cfg.current.battery);
+        for k in news {
+            self.push_popup(k);
+        }
+    }
+
+    /// Starts or stops the call providers to match `calls.*`.
+    fn update_calls(&mut self) {
+        let c = self.cfg.current.calls.clone();
+        if c.enabled && c.windows_lines {
+            if self.lines.is_none() {
+                self.lines = Some(Lines::start(self.tx.clone()));
+            }
+        } else if self.lines.take().is_some() {
+            crate::diag::set_provider(Provider::Lines, ProviderStatus::Off);
+        }
+        crate::diag::set_provider(
+            Provider::Notified,
+            if c.enabled && (c.phone_link || c.apps) { ProviderStatus::Ready(crate::calls::notified::CAPS) } else { ProviderStatus::Off },
+        );
+        if !c.enabled {
+            for key in self.calls.clear() {
+                self.remove_call_card(&key);
+            }
+            self.ring_since.clear();
+        }
+        self.update_call_tick();
     }
 
     fn hwnd(&self) -> HWND {
@@ -740,7 +1134,8 @@ impl App {
             self.move_window(frame)?;
         }
         let offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
-        self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate && !moved)?;
+        // Windows' "Animation effects" off: no springs, it is there at once.
+        self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate && !moved && crate::render::motion_on())?;
         self.size = size;
         self.target_rect = target;
         self.area = area;
@@ -805,6 +1200,7 @@ impl App {
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
         let theme = self.cfg.current.active_theme().clone();
+        let pulse = self.ring_pulse();
         let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
         let sh = crate::layout::shoulder_dip(&self.cfg.current.island, self.size);
@@ -812,7 +1208,8 @@ impl App {
         let size = self.size;
         let active = self.active;
         let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
-        let popup_kind = self.popups.current(Self::now_ms()).cloned();
+        let now = Self::now_ms();
+        let popup_kind = self.popups.current(now).cloned();
         let live = self.panels.iter().find_map(|p| p.live());
         let glow = slim_glow(live.as_ref().map(|l| l.color), self.cfg.current.music.tint);
         // Without a picture there is no colour of its own to take.
@@ -838,9 +1235,9 @@ impl App {
                     let dot = panels.iter().find_map(|p| p.strip_indicator());
                     draw_idle(p, full, &theme, dot, panels.iter().find_map(|p| p.countdown()));
                 }
-                SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
+                SizeClass::Level | SizeClass::Popup | SizeClass::Card if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
-                        popup::draw(p, full, k);
+                        popup::draw(p, full, k, now, pulse, &mut hits);
                     }
                 }
                 SizeClass::Collapsed if live.is_some() => {
@@ -853,7 +1250,7 @@ impl App {
                     }
                 }
                 // A popup on its way out has nothing left to show.
-                SizeClass::Level | SizeClass::Popup => {}
+                SizeClass::Level | SizeClass::Popup | SizeClass::Card => {}
                 SizeClass::Collapsed => {
                     let indicators: Vec<_> = panels.iter().filter_map(|p| p.strip_indicator()).collect();
                     let mut x = full.x + full.w - 14.0 - 16.0 * indicators.len() as f32;
@@ -1180,6 +1577,7 @@ impl App {
                 if let Some(a) = &mut self.audio {
                     a.rebind();
                 }
+                self.on_output_changed();
             }
             AppEvent::Volume { level, muted } if self.cfg.current.popups.volume => {
                 self.push_popup(PopupKind::Volume { level, muted });
@@ -1189,9 +1587,13 @@ impl App {
             AppEvent::Brightness(b) if self.cfg.current.popups.brightness => {
                 self.push_popup(PopupKind::Brightness(b));
             }
-            AppEvent::BluetoothConnected { name, battery } if self.cfg.current.popups.bluetooth => {
-                self.push_popup(PopupKind::Bluetooth { name, battery });
+            AppEvent::Bluetooth { name, battery, connected, kind } if self.cfg.current.popups.bluetooth => {
+                self.push_popup(PopupKind::Bluetooth { name, battery, connected, kind });
             }
+            AppEvent::SystemNews { topic, title, detail, ok } if system_news_on(&self.cfg.current.popups, topic) => {
+                self.push_popup(PopupKind::System { topic, title, detail, ok });
+            }
+            AppEvent::Call(news) => self.on_call_news(news),
             AppEvent::Media(_)
             | AppEvent::Lyrics { .. }
             | AppEvent::Weather { .. }
@@ -1211,7 +1613,8 @@ impl App {
             | AppEvent::MicMuted(_)
             | AppEvent::CapsLock(_)
             | AppEvent::Brightness(_)
-            | AppEvent::BluetoothConnected { .. }
+            | AppEvent::Bluetooth { .. }
+            | AppEvent::SystemNews { .. }
             | AppEvent::TrayChanged => {}
         }
     }
@@ -1265,9 +1668,11 @@ impl App {
     }
 
     fn set_island_theme(&mut self) {
-        if let Err(e) = self.visual.set_theme(&self.island_theme()) {
+        let t = self.island_theme();
+        if let Err(e) = self.visual.set_theme(&t).and_then(|_| self.visual.set_finish(&t, self.monitor.scale)) {
             log::debug(&format!("theme failed: {e}"));
         }
+        self.visual.set_pace(island_pace(&self.cfg.current.island));
     }
 
     /// Tints the island with the playing music's colour, or stops.
@@ -1357,6 +1762,8 @@ impl App {
         if let Some(m) = choose_monitor(&self.cfg.current) {
             self.monitor = m;
         }
+        // The border's thickness is in physical pixels.
+        self.set_island_theme();
         if let Err(e) = self.resize_content().and_then(|_| self.place(self.size, false)) {
             log::debug(&format!("place failed: {e}"));
         }
@@ -1433,7 +1840,16 @@ impl App {
             }
             return;
         }
-        if self.dwell.update(inside, now, delay) {
+        // A popup under the pointer waits for it to leave.
+        if self.size.is_popup() && inside != self.popups.held() {
+            self.popups.hold(inside, now);
+            if !inside {
+                self.show_current_popup();
+            }
+        }
+        // Over a call's buttons the island doesn't open by itself.
+        let opens = hover_opens(self.popups.current(now));
+        if self.dwell.update(inside && opens, now, delay) {
             self.pick_first_tab();
             let ids: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
             self.active = tab_on_open(self.popups.current(now), &ids, self.active);
@@ -1860,6 +2276,16 @@ impl App {
                 self.show_current_popup();
                 Some(LRESULT(0))
             }
+            WM_TIMER if wparam.0 == TIMER_CALL => {
+                self.on_call_tick();
+                Some(LRESULT(0))
+            }
+            WM_APP_SIMULATE => {
+                if let Some(s) = Simulation::from_index(wparam.0) {
+                    self.simulate(s);
+                }
+                Some(LRESULT(0))
+            }
             WM_INPUT => {
                 if let Some(on) = sources::caps_lock_from_raw_input(lparam) {
                     self.on_event(AppEvent::CapsLock(on));
@@ -1874,9 +2300,17 @@ impl App {
                     }
                     self.brightness_primed = true;
                 }
+                if !self.power.is_empty() && power::is_power_news(wparam, lparam) {
+                    self.on_power();
+                }
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
+                let (x, y) = self.dip_from_lparam(lparam);
+                if let Some(Action::Popup(a)) = hit_test(&self.hits, x, y).map(|h| h.action.clone()) {
+                    self.on_popup_action(a);
+                    return Some(LRESULT(0));
+                }
                 if let Some(id) = app_of_popup(self.popups.current(Self::now_ms())).map(str::to_owned) {
                     // Checked and opened as a shell item, never as a command line.
                     crate::taskbar::pins::launch_app(&id);
@@ -1971,7 +2405,11 @@ impl App {
             }
             WM_DISPLAYCHANGE | WM_DPICHANGED => {
                 self.picker = None;
+                let before = self.monitor_count;
                 self.refresh_monitor();
+                if msg == WM_DISPLAYCHANGE {
+                    self.on_screens_changed(before);
+                }
                 self.on_foreground();
                 taskbar::on_displays_changed();
                 Some(LRESULT(0))
@@ -1995,6 +2433,7 @@ impl Drop for App {
         if let Some(h) = self.brightness.take() {
             sources::unregister_brightness(h);
         }
+        power::unregister(std::mem::take(&mut self.power));
         if !self.mutex.is_invalid() {
             unsafe {
                 let _ = CloseHandle(self.mutex);
@@ -2117,7 +2556,31 @@ mod tests {
     }
 
     fn notice(aumid: &str) -> PopupKind {
-        PopupKind::Notification { app: "App".into(), title: "Hi".into(), aumid: aumid.into() }
+        PopupKind::Notification { app: "App".into(), title: "Hi".into(), body: String::new(), aumid: aumid.into(), id: 1, at_ms: 0, important: false, more: 0 }
+    }
+
+    #[test]
+    fn a_missed_call_opens_its_app_and_a_call_card_takes_clicks_but_never_opens_by_hovering() {
+        let mut call = Simulation::call("k");
+        call.open = "Microsoft.YourPhone_8wekyb3d8bbwe!App".into();
+        call.state = CallState::Missed;
+        let missed = PopupKind::MissedCall(call.clone());
+        assert_eq!(app_of_popup(Some(&missed)), Some("Microsoft.YourPhone_8wekyb3d8bbwe!App"));
+        call.state = CallState::Incoming;
+        let card = call_popup(call, false);
+        assert!(matches!(card, PopupKind::Simulated(_)), "a simulated call is tagged");
+        assert!(popup_takes_clicks(Some(&card)));
+        assert!(!hover_opens(Some(&card)), "hovering Accept must not open the island over it");
+        assert!(hover_opens(Some(&notice("a.b"))));
+        assert!(!popup_takes_clicks(Some(&PopupKind::Caps(true))), "a level lets clicks through");
+    }
+
+    #[test]
+    fn a_call_shows_its_buttons_first_then_the_small_pill() {
+        assert!(!call_compact(CallState::Active, 1000, 6000));
+        assert!(call_compact(CallState::Active, 6000, 6000));
+        assert!(!call_compact(CallState::Incoming, 9000, 0), "a ringing call is never small");
+        assert!(!call_compact(CallState::Ending, 9000, 0), "ending shows what happens");
     }
 
     #[test]
@@ -2168,7 +2631,7 @@ mod tests {
     #[test]
     fn the_music_colour_is_on_the_closed_island_only() {
         let c = Some(Rgba(250, 250, 250, 255));
-        for size in [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Level, SizeClass::Popup] {
+        for size in [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Level, SizeClass::Popup, SizeClass::Card] {
             assert_eq!(music_colour(c, true, size), c, "{size:?}");
         }
         assert_eq!(music_colour(c, true, SizeClass::Expanded), None, "open, the text must stay easy to read");

@@ -5,13 +5,16 @@
 //!   capture endpoints, re-bound when the default device changes.
 //! - Caps lock: raw keyboard input (`RIDEV_INPUTSINK`) delivered as `WM_INPUT`.
 //! - Brightness: `GUID_VIDEO_CURRENT_MONITOR_BRIGHTNESS` power notifications.
-//! - Bluetooth: `DeviceWatcher`s on connected Classic and LE devices.
+//! - Bluetooth: `DeviceWatcher`s on connected Classic and LE devices; a device
+//!   leaving that list has disconnected.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicI8, Ordering};
 
 use windows::Devices::Bluetooth::{BluetoothConnectionStatus, BluetoothDevice, BluetoothLEDevice};
-use windows::Devices::Enumeration::{DeviceInformation, DeviceWatcher};
+use windows::Devices::Enumeration::{DeviceInformation, DeviceInformationUpdate, DeviceWatcher};
+use windows::Foundation::Collections::IIterable;
 use windows::Foundation::{IReference, TypedEventHandler};
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, PROPERTYKEY, WPARAM};
 use windows::Win32::Media::Audio::Endpoints::{
@@ -36,6 +39,7 @@ use windows::core::{HSTRING, IInspectable, Interface, PCWSTR, Result, implement}
 
 use crate::events::{AppEvent, EventSender};
 use crate::log;
+use crate::popups::DeviceKind;
 
 // ---------------------------------------------------------------- audio
 
@@ -124,6 +128,12 @@ impl AudioWatch {
             w.rebind();
             Ok(w)
         }
+    }
+
+    /// The name of Windows' default sound output ("Headphones (WH-1000XM4)").
+    pub fn output_name(&self) -> Option<String> {
+        let device = unsafe { self.enumerator.GetDefaultAudioEndpoint(eRender, eConsole) }.ok()?;
+        crate::controls::audio::friendly_name(&device)
     }
 
     /// (Re)binds to the current default render and capture endpoints.
@@ -236,8 +246,38 @@ pub fn brightness_from_broadcast(wparam: WPARAM, lparam: LPARAM) -> Option<u8> {
 
 /// `DEVPKEY_Bluetooth_Battery`, when the device exposes it.
 const BATTERY_KEY: &str = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2";
+/// What kind of device it is: Classic devices give their class, LE devices
+/// their appearance. Only for the icon.
+const KIND_KEYS: [&str; 4] = [
+    "System.Devices.Aep.Bluetooth.Cod.Major",
+    "System.Devices.Aep.Bluetooth.Cod.Minor",
+    "System.Devices.Aep.Bluetooth.Le.Appearance.Category",
+    "System.Devices.Aep.Bluetooth.Le.Appearance.Subcategory",
+];
+/// The same news about the same device within this time is one event (a
+/// device that speaks Classic and LE is seen by both watchers).
+const SAME_NEWS_MS: u64 = 3000;
 
-/// Watches for Bluetooth devices connecting (Classic and LE).
+/// Keeps one device's connection news from arriving twice.
+#[derive(Default)]
+pub struct Debounce {
+    last: HashMap<String, (bool, u64)>,
+}
+
+impl Debounce {
+    /// Whether "`name` is now `connected`" at `now_ms` is news.
+    pub fn is_news(&mut self, name: &str, connected: bool, now_ms: u64) -> bool {
+        let fresh = !matches!(self.last.get(name), Some(&(c, at)) if c == connected && now_ms.saturating_sub(at) < SAME_NEWS_MS);
+        self.last.insert(name.to_string(), (connected, now_ms));
+        fresh
+    }
+}
+
+/// A device seen connected: its name and kind, by device id.
+type Seen = Arc<Mutex<(HashMap<String, (String, DeviceKind)>, Debounce)>>;
+
+/// Watches Bluetooth devices connecting and disconnecting (Classic and LE).
+/// Devices that are only paired or found nearby are never reported.
 pub struct BluetoothWatch {
     watchers: Vec<DeviceWatcher>,
 }
@@ -248,10 +288,10 @@ impl BluetoothWatch {
             BluetoothDevice::GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus::Connected)?,
             BluetoothLEDevice::GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus::Connected)?,
         ];
+        let seen: Seen = Arc::default();
         let mut watchers = Vec::new();
         for sel in selectors {
-            let props: windows::Foundation::Collections::IIterable<HSTRING> = vec![HSTRING::from(BATTERY_KEY)].into();
-            let w = DeviceInformation::CreateWatcherAqsFilterAndAdditionalProperties(&sel, &props)?;
+            let w = watcher(&sel)?;
             // Devices already connected at startup arrive before
             // EnumerationCompleted; only later arrivals are "just connected".
             let ready = Arc::new(AtomicBool::new(false));
@@ -260,17 +300,29 @@ impl BluetoothWatch {
                 r.store(true, Ordering::Relaxed);
                 Ok(())
             }))?;
-            let tx = tx.clone();
+            let (tx_add, seen_add, ready_add) = (tx.clone(), seen.clone(), ready.clone());
             w.Added(&TypedEventHandler::new(move |_, info: windows::core::Ref<DeviceInformation>| {
-                if !ready.load(Ordering::Relaxed) {
+                let Some(info) = info.as_ref() else { return Ok(()) };
+                let name = info.Name().map(|n| n.to_string_lossy()).unwrap_or_default();
+                if name.is_empty() {
                     return Ok(());
                 }
-                if let Some(info) = info.as_ref() {
-                    let name = info.Name().map(|n| n.to_string_lossy()).unwrap_or_default();
-                    let battery = read_battery(info);
-                    if !name.is_empty() {
-                        tx.send(AppEvent::BluetoothConnected { name, battery });
-                    }
+                let kind = read_kind(info);
+                let Ok(mut s) = seen_add.lock() else { return Ok(()) };
+                s.0.insert(info.Id().map(|i| i.to_string_lossy()).unwrap_or_default(), (name.clone(), kind));
+                if ready_add.load(Ordering::Relaxed) && s.1.is_news(&name, true, tick_ms()) {
+                    tx_add.send(AppEvent::Bluetooth { name, battery: read_battery(info), connected: true, kind });
+                }
+                Ok(())
+            }))?;
+            let (tx_gone, seen_gone) = (tx.clone(), seen.clone());
+            w.Removed(&TypedEventHandler::new(move |_, upd: windows::core::Ref<DeviceInformationUpdate>| {
+                let Some(id) = upd.as_ref().and_then(|u| u.Id().ok()) else { return Ok(()) };
+                let Ok(mut s) = seen_gone.lock() else { return Ok(()) };
+                if let Some((name, kind)) = s.0.remove(&id.to_string_lossy())
+                    && s.1.is_news(&name, false, tick_ms())
+                {
+                    tx_gone.send(AppEvent::Bluetooth { name, battery: None, connected: false, kind });
                 }
                 Ok(())
             }))?;
@@ -281,10 +333,46 @@ impl BluetoothWatch {
     }
 }
 
+/// A watcher that also reads the battery and kind; without the kind if this
+/// Windows doesn't know those properties.
+fn watcher(sel: &HSTRING) -> Result<DeviceWatcher> {
+    let with_kind: IIterable<HSTRING> = std::iter::once(BATTERY_KEY).chain(KIND_KEYS).map(HSTRING::from).collect::<Vec<_>>().into();
+    DeviceInformation::CreateWatcherAqsFilterAndAdditionalProperties(sel, &with_kind).or_else(|e| {
+        log::debug(&format!("bluetooth kinds unavailable: {e}"));
+        let battery: IIterable<HSTRING> = vec![HSTRING::from(BATTERY_KEY)].into();
+        DeviceInformation::CreateWatcherAqsFilterAndAdditionalProperties(sel, &battery)
+    })
+}
+
+fn tick_ms() -> u64 {
+    unsafe { windows::Win32::System::SystemInformation::GetTickCount64() }
+}
+
+fn number(info: &DeviceInformation, key: &str) -> Option<u32> {
+    let v: IInspectable = info.Properties().ok()?.Lookup(&HSTRING::from(key)).ok()?;
+    if let Ok(r) = v.cast::<IReference<u32>>() {
+        return r.Value().ok();
+    }
+    if let Ok(r) = v.cast::<IReference<u16>>() {
+        return r.Value().ok().map(u32::from);
+    }
+    v.cast::<IReference<u8>>().ok()?.Value().ok().map(u32::from)
+}
+
+fn read_kind(info: &DeviceInformation) -> DeviceKind {
+    if let Some(major) = number(info, KIND_KEYS[0]) {
+        return DeviceKind::from_class(major, number(info, KIND_KEYS[1]).unwrap_or(0));
+    }
+    match number(info, KIND_KEYS[2]) {
+        Some(cat) => DeviceKind::from_appearance(cat, number(info, KIND_KEYS[3]).unwrap_or(0)),
+        None => DeviceKind::Other,
+    }
+}
+
 fn read_battery(info: &DeviceInformation) -> Option<u8> {
     let v: IInspectable = info.Properties().ok()?.Lookup(&HSTRING::from(BATTERY_KEY)).ok()?;
     let r: IReference<u8> = v.cast().ok()?;
-    r.Value().ok()
+    r.Value().ok().filter(|b| *b <= 100)
 }
 
 impl Drop for BluetoothWatch {
@@ -292,5 +380,20 @@ impl Drop for BluetoothWatch {
         for w in &self.watchers {
             let _ = w.Stop();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_device_seen_by_both_watchers_is_announced_once() {
+        let mut d = Debounce::default();
+        assert!(d.is_news("Buds", true, 0));
+        assert!(!d.is_news("Buds", true, 800), "the LE watcher saw it too");
+        assert!(d.is_news("Buds", false, 900), "disconnecting is news");
+        assert!(d.is_news("Buds", true, 10_000), "connecting again later is news");
+        assert!(d.is_news("Mouse", true, 10_000));
     }
 }

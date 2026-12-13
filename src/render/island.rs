@@ -7,7 +7,8 @@
 //!     ├── tint     (SpriteVisual: theme tint colour over the blur)
 //!     ├── hl_layer (ContainerVisual, pinned to the window like content)
 //!     │   └── hl   (SpriteVisual: rounded hover highlight; taskbar)
-//!     └── content  (SpriteVisual: D2D drawing surface)
+//!     ├── content  (SpriteVisual: D2D drawing surface)
+//!     └── border   (ShapeVisual: the theme's line, on the clip's edge)
 //! └── shoulders (two corner pieces for the hanging notch; see shoulder.rs)
 //! ```
 //!
@@ -20,7 +21,7 @@ use windows::UI::Color;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
     AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
-    CompositionStretch, Compositor, ContainerVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
+    CompositionSpriteShape, CompositionStretch, Compositor, ContainerVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
 };
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -57,6 +58,8 @@ pub struct IslandVisual {
     hwnd: isize,
     dev_compositor: windows::UI::Composition::Compositor,
     shoulders: Shoulders,
+    /// The theme's line around the island.
+    border: Option<CompositionSpriteShape>,
     /// `at`: where the content's corner is in the window. The content stays
     /// there while the island's offset springs.
     anchor: CompositionPropertySet,
@@ -74,6 +77,43 @@ pub struct IslandVisual {
 
 fn color(c: Rgba) -> Color {
     Color { A: c.3, R: c.0, G: c.1, B: c.2 }
+}
+
+fn plain_brush(c: &Compositor, v: Rgba) -> Result<CompositionBrush> {
+    c.CreateColorBrushWithColor(color(v))?.cast()
+}
+
+/// Where a gradient at `angle` degrees starts and ends, as fractions of the
+/// island (0: left to right, 90: top to bottom), through its middle.
+pub fn gradient_points(angle: f32) -> (Vector2, Vector2) {
+    let a = if angle.is_finite() { angle.to_radians() } else { std::f32::consts::FRAC_PI_2 };
+    let (dx, dy) = (a.cos() / 2.0, a.sin() / 2.0);
+    (Vector2 { x: 0.5 - dx, y: 0.5 - dy }, Vector2 { x: 0.5 + dx, y: 0.5 + dy })
+}
+
+/// The tint as one colour, or fading into `to` across the island.
+fn tint_brush(c: &Compositor, from: Rgba, to: Option<Rgba>, angle: f32) -> Result<CompositionBrush> {
+    let Some(to) = to else { return plain_brush(c, from) };
+    let g = c.CreateLinearGradientBrush()?;
+    let (start, end) = gradient_points(angle);
+    g.SetStartPoint(start)?;
+    g.SetEndPoint(end)?;
+    let stops = g.ColorStops()?;
+    stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.0, color(from))?)?;
+    stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, color(to))?)?;
+    g.cast()
+}
+
+/// A line around the island that follows its clip; none where Windows
+/// can't draw shapes, and the island works without it.
+fn border_line(c: &Compositor, geometry: &CompositionRoundedRectangleGeometry, island: &ContainerVisual) -> Result<CompositionSpriteShape> {
+    let layer = c.CreateShapeVisual()?;
+    layer.SetRelativeSizeAdjustment(Vector2 { x: 1.0, y: 1.0 })?;
+    let line = c.CreateSpriteShapeWithGeometry(geometry)?;
+    line.SetStrokeThickness(0.0)?;
+    layer.Shapes()?.Append(&line)?;
+    island.Children()?.InsertAtTop(&layer)?;
+    Ok(line)
 }
 
 /// The hover highlight's fade in and out.
@@ -187,6 +227,7 @@ impl IslandVisual {
         let bars = c.CreateContainerVisual()?;
         bars.SetIsVisible(false)?;
         kids.InsertAtTop(&bars)?;
+        let border = border_line(c, &geometry, &island).inspect_err(|e| crate::log::debug(&format!("island border unavailable: {e}"))).ok();
 
         let surface = dev.create_surface(1.0, 1.0)?;
         let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
@@ -224,6 +265,7 @@ impl IslandVisual {
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
             shoulders,
+            border,
             anchor,
             content_from_island: false,
             content_after: None,
@@ -254,27 +296,49 @@ impl IslandVisual {
 
     pub fn set_theme(&mut self, t: &Theme) -> Result<()> {
         let c = &self.dev_compositor;
+        let plain = |tint: Rgba| -> Result<CompositionBrush> { c.CreateColorBrushWithColor(color(tint))?.cast() };
         match t.backdrop {
             // Transparency effects off: Windows would paint the blur as a flat
             // colour, so show the desktop through a denser tint instead.
             Backdrop::Glass if !super::transparency_enabled() => {
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t.tint, false)))?.cast()?;
+                let dense = |v: Rgba| super::glass_tint(v, false);
+                let tint = tint_brush(c, dense(t.tint), t.gradient.map(dense), t.gradient_angle)?;
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
                 self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&tint, None)?;
+                self.shoulders.set_brushes(&plain(dense(t.tint))?, None)?;
             }
             Backdrop::Glass => {
                 let back: CompositionBrush = c.CreateHostBackdropBrush()?.cast()?;
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
+                let tint = tint_brush(c, t.tint, t.gradient, t.gradient_angle)?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&back, Some(&tint))?;
+                // The shoulders are small: the gradient's first colour.
+                self.shoulders.set_brushes(&back, Some(&plain(t.tint)?))?;
             }
             Backdrop::Solid => {
-                let back: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
+                let back = tint_brush(c, t.tint, t.gradient, t.gradient_angle)?;
                 self.backdrop.SetBrush(&back)?;
                 self.tint.SetBrush(None::<&CompositionBrush>)?;
-                self.shoulders.set_brushes(&back, None)?;
+                self.shoulders.set_brushes(&plain(t.tint)?, None)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The island's own finish from its theme: how see-through it is, and
+    /// the line around it (`scale`: physical px per DIP). The dock has none.
+    pub fn set_finish(&self, t: &Theme, scale: f32) -> Result<()> {
+        let o = t.opacity();
+        self.island.SetOpacity(o)?;
+        self.shoulders.set_opacity(o)?;
+        if let Some(line) = &self.border {
+            let px = t.border_px(scale);
+            // The line is centred on the clip's edge: only its inner half shows.
+            line.SetStrokeThickness(2.0 * px)?;
+            if px > 0.0 {
+                line.SetStrokeBrush(&plain_brush(&self.dev_compositor, t.border)?)?;
+            } else {
+                line.SetStrokeBrush(None::<&CompositionBrush>)?;
             }
         }
         Ok(())

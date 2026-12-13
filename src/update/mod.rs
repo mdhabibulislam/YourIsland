@@ -23,11 +23,19 @@ use offer::{Found, Offer};
 pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
 /// Where people can support the project with a coffee or a monthly amount.
 pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
-/// Where the newest release keeps its files. Set while building to try
-/// updates without GitHub.
-const FEED: &str = match option_env!("PIXELPERCH_FEED") {
-    Some(f) => f,
-    None => "https://github.com/Rover1218/PixelPerch/releases/latest/download/",
+/// Where the newest release keeps its files. This edition is a fork of
+/// PixelPerch: the original project's releases are signed with the key this
+/// build trusts, and installing one would replace this edition with the
+/// original. So it never looks there by itself, only at a feed of its own,
+/// set while building (`PIXELPERCH_FEED`, with that edition's own key in
+/// `res/update-key.txt`). Without one it doesn't update itself at all.
+const FEED: Option<&str> = option_env!("PIXELPERCH_FEED");
+/// Whether this build can update itself.
+pub const UPDATES: bool = FEED.is_some();
+/// This edition's own page, set while building; the original's otherwise.
+pub const EDITION_PAGE: &str = match option_env!("PIXELPERCH_PAGE") {
+    Some(p) => p,
+    None => PAGE,
 };
 const SETUP: &str = "PixelPerch-Setup.exe";
 const EVERY: Duration = Duration::from_secs(10 * 60);
@@ -58,7 +66,7 @@ fn folder() -> PathBuf {
 
 /// UI thread: starts looking, or only when asked to (`by_itself` off).
 pub fn sync(by_itself: bool, tx: &EventSender) {
-    if STORE {
+    if STORE || !UPDATES {
         return;
     }
     TO_APP.set(Some(tx.clone()));
@@ -83,6 +91,9 @@ pub fn status() -> Status {
 pub fn check_now() {
     if STORE {
         return crate::controls::system::open("ms-windows-store://downloadsandupdates");
+    }
+    if !UPDATES {
+        return crate::controls::system::open(&format!("{EDITION_PAGE}/releases"));
     }
     let sent = THREAD.with_borrow(|t| t.as_ref().is_some_and(|(_, ask)| ask.send(()).is_ok()));
     if sent && !matches!(status(), Status::Ready(_)) {
@@ -141,7 +152,8 @@ fn fetched(offer: &Offer) -> Option<Vec<u8>> {
 /// Looks at the newest release, and fetches its setup if it is newer.
 fn look(ready: &Option<Offer>) -> Result<Status, String> {
     let net = Net::new().map_err(|e| e.to_string())?;
-    let json = net.json(&format!("{FEED}update.json")).map_err(|e| e.to_string())?.ok_or("no release to be found")?;
+    let feed = FEED.ok_or("this edition has no update feed")?;
+    let json = net.json(&format!("{feed}update.json")).map_err(|e| e.to_string())?.ok_or("no release to be found")?;
     let offer = match offer::read(json, offer::current()) {
         Found::Latest => return Ok(Status::Latest),
         Found::Refused => return Err("the release isn't signed by the project".into()),
@@ -150,7 +162,7 @@ fn look(ready: &Option<Offer>) -> Result<Status, String> {
     if ready.as_ref() == Some(&offer) && fetched(&offer).is_some() {
         return Ok(Status::Ready(offer));
     }
-    let file = net.bytes(&format!("{FEED}{SETUP}")).map_err(|e| e.to_string())?.ok_or("the release has no setup")?;
+    let file = net.bytes(&format!("{feed}{SETUP}")).map_err(|e| e.to_string())?.ok_or("the release has no setup")?;
     if !offer.matches(&file) {
         return Err("the setup isn't the one the release speaks of".into());
     }
@@ -219,6 +231,13 @@ pub fn finish() -> Option<Finished> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn this_edition_never_installs_the_original_projects_releases() {
+        // They are signed with a key this build trusts and would replace it.
+        assert!(FEED.is_none_or(|f| !f.to_lowercase().contains("rover1218/pixelperch")));
+        assert_eq!(UPDATES, FEED.is_some());
+    }
 
     fn offer() -> Offer {
         let json = serde_json::from_str(offer::SIGNED).unwrap();

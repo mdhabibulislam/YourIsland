@@ -149,6 +149,14 @@ impl Shoulders {
         Ok(Self { c: c.clone(), factory: factory.clone(), island: island.clone(), pieces: [piece()?, piece()?], size_px: 0.0, edge: Edge::Top })
     }
 
+    /// Fades the shoulders with the island (the theme's opacity).
+    pub fn set_opacity(&self, o: f32) -> Result<()> {
+        for p in &self.pieces {
+            p.root.SetOpacity(o)?;
+        }
+        Ok(())
+    }
+
     pub fn set_brushes(&self, backdrop: &CompositionBrush, tint: Option<&CompositionBrush>) -> Result<()> {
         for p in &self.pieces {
             p.backdrop.SetBrush(backdrop)?;

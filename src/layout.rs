@@ -1,6 +1,6 @@
 //! Pure island geometry: where the island sits on a monitor and its size per state.
 
-use crate::config::{IslandCfg, Shape};
+use crate::config::{IslandCfg, Position, Shape};
 
 /// Integer rectangle in physical pixels (screen coordinates). Right/bottom exclusive.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -69,20 +69,23 @@ pub enum SizeClass {
     Level,
     /// A brief popup with two lines of text (a notification).
     Popup,
+    /// A larger popup: an incoming call, or a notification with its text.
+    Card,
     Expanded,
 }
 
 impl SizeClass {
-    pub const ALL: [SizeClass; 6] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
+    pub const ALL: [SizeClass; 7] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Level, SizeClass::Popup, SizeClass::Card, SizeClass::Expanded];
 
     pub fn is_popup(self) -> bool {
-        matches!(self, SizeClass::Level | SizeClass::Popup)
+        matches!(self, SizeClass::Level | SizeClass::Popup | SizeClass::Card)
     }
 }
 
 /// Popup sizes, never wider than the open island.
 const LEVEL_SIZE: (f32, f32) = (230.0, 38.0);
 const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
+const CARD_SIZE: (f32, f32) = (420.0, 80.0);
 /// The idle island's body, without shoulders.
 const IDLE_WIDTH: f32 = 148.0;
 const IDLE_HEIGHT: f32 = 30.0;
@@ -98,15 +101,21 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
         SizeClass::Slim => (cfg.slim_w, cfg.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX)),
         SizeClass::Idle => ((IDLE_WIDTH + 2.0 * shoulder_dip(cfg, size)).min(cfg.collapsed_w), IDLE_HEIGHT.min(cfg.collapsed_h)),
         SizeClass::Collapsed => (cfg.collapsed_w, cfg.collapsed_h),
-        SizeClass::Level | SizeClass::Popup => {
-            let (w, h) = if size == SizeClass::Level { LEVEL_SIZE } else { POPUP_SIZE };
+        SizeClass::Level | SizeClass::Popup | SizeClass::Card => {
+            let (w, h) = match size {
+                SizeClass::Level => LEVEL_SIZE,
+                SizeClass::Popup => POPUP_SIZE,
+                _ => CARD_SIZE,
+            };
             ((w + 2.0 * shoulder_dip(cfg, size)).min(cfg.expanded_w), h)
         }
         SizeClass::Expanded => (cfg.expanded_w.max(OPEN_WIDTH_MIN), cfg.expanded_h),
     }
 }
 
-/// The island's screen rectangle: horizontally centred on the monitor, at the top.
+/// The island's screen rectangle, at the top: centred on the monitor, or
+/// `side_offset` from its left or right edge (`position`). On a side it
+/// grows away from that edge, and never past the screen.
 pub fn island_rect(monitor: RectI, scale: f32, cfg: &IslandCfg, size: SizeClass) -> RectI {
     let (w_dip, h_dip) = island_size_dip(cfg, size);
     let w = (w_dip * scale).round() as i32;
@@ -115,7 +124,13 @@ pub fn island_rect(monitor: RectI, scale: f32, cfg: &IslandCfg, size: SizeClass)
         (_, SizeClass::Slim) | (Shape::Hanging, _) => monitor.top,
         (Shape::Floating, _) => monitor.top + (cfg.top_offset * scale).round() as i32,
     };
-    let left = monitor.left + (monitor.width() - w) / 2;
+    let room = (monitor.width() - w).max(0);
+    let side = if cfg.side_offset.is_finite() { ((cfg.side_offset.max(0.0) * scale).round() as i32).min(room) } else { 0 };
+    let left = match cfg.position {
+        Position::Center => monitor.left + room / 2,
+        Position::Left => monitor.left + side,
+        Position::Right => monitor.left + room - side,
+    };
     RectI { left, top, right: left + w, bottom: top + h }
 }
 
@@ -173,7 +188,7 @@ pub fn corner_radius(cfg: &IslandCfg, size: SizeClass, scale: f32) -> f32 {
     let (_, h) = island_size_dip(cfg, size);
     let r = match size {
         SizeClass::Slim | SizeClass::Idle | SizeClass::Collapsed => cfg.radius_collapsed,
-        SizeClass::Level | SizeClass::Popup | SizeClass::Expanded => cfg.radius_expanded,
+        SizeClass::Level | SizeClass::Popup | SizeClass::Card | SizeClass::Expanded => cfg.radius_expanded,
     };
     r.min(h / 2.0) * scale
 }
@@ -293,6 +308,20 @@ mod tests {
         let r = island_rect(m, 1.0, &cfg, SizeClass::Expanded);
         assert_eq!(r.top, -200);
         assert_eq!(r.left, -1920 + (1920 - 560) / 2);
+    }
+
+    #[test]
+    fn on_a_side_the_island_keeps_its_gap_and_grows_away_from_that_edge() {
+        let m = RectI { left: 100, top: 0, right: 2020, bottom: 1080 };
+        let left = IslandCfg { position: Position::Left, side_offset: 40.0, ..Default::default() };
+        let (closed, open) = (island_rect(m, 1.5, &left, SizeClass::Collapsed), island_rect(m, 1.5, &left, SizeClass::Expanded));
+        assert_eq!((closed.left, open.left), (160, 160), "the same left edge");
+        let right = IslandCfg { position: Position::Right, ..left.clone() };
+        let (closed, open) = (island_rect(m, 1.5, &right, SizeClass::Collapsed), island_rect(m, 1.5, &right, SizeClass::Expanded));
+        assert_eq!((closed.right, open.right), (1960, 1960));
+        // A gap wider than the screen leaves the island on it.
+        let far = IslandCfg { side_offset: 99_999.0, ..right };
+        assert_eq!(island_rect(m, 1.0, &far, SizeClass::Expanded).left, 100);
     }
 
     #[test]

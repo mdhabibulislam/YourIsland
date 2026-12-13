@@ -74,7 +74,9 @@ comments and order stay.
 | `window/` | the overlay window, tray icon, hotkeys, keyboard hooks, watching other windows |
 | `render/`, `ui/` | compositor visuals, devices, pictures; painter, tabs, text field, logos |
 | `music/`, `search/`, `ai/`, `calendar/` (with reminders), `notes/`, `widgets/`, `wallpaper/`, `tools/`, `shelf/`, `taskmgr/`, `screentime/`, `clipboard/`, `notifications/`, `controls/` | one per tab |
-| `popups/` | volume, brightness, Caps Lock and so on, and keeping Windows' own popups away |
+| `popups/` | volume, brightness, Caps Lock and so on, and keeping Windows' own popups away; the priority queue; charger and battery (`power.rs`), USB, network and screenshots (`system.rs`), Bluetooth (`sources.rs`) |
+| `calls/` | call cards: providers (`lines.rs` for Windows phone lines, `notified.rs` for calls apps announce), what each can do (`Caps`), and the state that only a provider changes |
+| `diag.rs` | what Settings › Diagnostics shows: states only, in memory, never content |
 | `preview/` | Space on a file in Explorer |
 | `taskbar/` | the dock |
 | `settings/` | the Settings window |
@@ -176,6 +178,13 @@ is installed only on a click.
 - To try updates without GitHub, build with `PIXELPERCH_FEED` set to an address
   such as `http://127.0.0.1:8765/` and serve the two files there. `release.ps1`
   clears that variable.
+- **This edition (Advanced Dynamic Island) never looks at the original
+  project's releases.** They are signed with the key in `res\update-key.txt`
+  and would replace it. `FEED` is only `PIXELPERCH_FEED`; without it `UPDATES`
+  is false, the General page has no updates switch, and Data & about offers
+  "See releases" at `PIXELPERCH_PAGE` instead. A release of this edition needs
+  its own key (`make-keys.ps1` on the release PC), its own feed, and
+  `release.ps1` changed so it no longer clears the feed variable.
 
 ## Making a release
 
@@ -243,6 +252,11 @@ it.
 - **No features that drive other apps' windows.** A tab with mute and end
   buttons for calls was built and taken out again: it broke with every update
   of the apps. Snap zones and a colour picker were declined too.
+  *Advanced Dynamic Island edition:* its owner asked for call cards, so
+  `calls/` brings them back, without driving other apps' windows: buttons only
+  where Windows itself carries out the action (phone lines), otherwise an Open
+  button for the app. A card never changes on a click alone, only when the
+  provider reports the new state. Simulations are always labelled.
 - **The shelf never copies, moves or deletes files itself.** It keeps paths. What
   it is given is never taken as a move; dragged out, the target copies, or
   moves when the user has chosen that.
@@ -332,6 +346,30 @@ When trying things in the running app on somebody's PC:
   lists are read on threads of their own, a switch is waited for (`until`), and
   the panel skips states from before its last click (`is_old`).
 
+## Advanced Dynamic Island edition
+
+What it adds is described for people in `docs\advanced-dynamic-island.md`.
+For coding:
+
+- **Windows' notification settings are only read, never changed**
+  (`notifications/windows_settings.rs`). "Island only" means the person turned
+  an app's banners off in Windows themselves; PixelPerch pops up for it. Never
+  delete notifications to hide them, and never claim the island catches every
+  notification first: Windows has no such API.
+- **Calls** (`calls/`): see "Decisions already made". Phone Link has no public
+  answer API, and another app's toast buttons can't be pressed.
+- **Popups have priorities** (`popups::priority`): incoming call 100, critical
+  battery 95, active call 90, important 80, notification 60, connections 50,
+  charging 40, music 30. Test popups are `PopupKind::Simulated` and always
+  carry the Simulation tag.
+- **New text is English only.** It is listed in `i18n\lang\english-only.txt`,
+  which the translation test skips; the owner chose not to translate it.
+  Translating one: add it to the language files and take it out of that list
+  (a test checks both).
+- **Formatting**: the code is formatted by hand with long lines, and
+  `cargo fmt --check` fails on the original code too. Don't run `cargo fmt` over
+  everything; match the file you are in.
+
 ## Calendars by link
 
 `calendar/ics.rs` reads iCalendar files (repeats by the `rrule` crate; zones by
@@ -352,3 +390,6 @@ suggestions: fix what is reported, and build something new only when asked.
 - Converting while the user's own Office is open, and icons of administrator
   programs that identify themselves only by GUID.
 - Windows on ARM: the x64 build should run emulated; nobody has tried.
+- This edition, on real hardware: reading notifications with the package
+  identity, Windows phone-line calls, Bluetooth and USB popups, network changes,
+  and the island's border, gradient and opacity on screen.

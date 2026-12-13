@@ -154,6 +154,33 @@ pub struct IslandCfg {
     /// Windows keeps a strip at the top free for the island, so maximised
     /// and snapped windows stop below it (#28).
     pub reserve: bool,
+    /// Where along the top edge it sits.
+    pub position: Position,
+    /// With `position` left or right: the gap to that side (DIP).
+    pub side_offset: f32,
+    /// How fast it grows, shrinks and fades. Windows' "Animation effects"
+    /// off makes every animation instant, whatever this says.
+    pub speed: BarSpeed,
+}
+
+/// Where along the top edge the island sits.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Position {
+    #[default]
+    Center,
+    Left,
+    Right,
+}
+
+impl Position {
+    pub fn name(self) -> &'static str {
+        match self {
+            Position::Center => "center",
+            Position::Left => "left",
+            Position::Right => "right",
+        }
+    }
 }
 
 impl Default for IslandCfg {
@@ -177,6 +204,9 @@ impl Default for IslandCfg {
             solid: false,
             music_line: false,
             reserve: false,
+            position: Position::Center,
+            side_offset: 24.0,
+            speed: BarSpeed::Normal,
         }
     }
 }
@@ -189,6 +219,18 @@ pub struct Theme {
     pub text: Rgba,
     pub subtext: Rgba,
     pub accent: Rgba,
+    /// Icons' colour; none: the text's.
+    pub icon: Option<Rgba>,
+    /// A line around the island; transparent: none.
+    pub border: Rgba,
+    /// The line's thickness (DIP, 0..=4).
+    pub border_width: f32,
+    /// The tint fades into this colour across the island; none: one colour.
+    pub gradient: Option<Rgba>,
+    /// Which way the gradient runs, in degrees: 0 left to right, 90 top to bottom.
+    pub gradient_angle: f32,
+    /// The whole island's opacity (0.3..=1).
+    pub opacity: f32,
 }
 
 const ACCENT: Rgba = Rgba(0x2B, 0xE4, 0xEA, 0xFF);
@@ -206,7 +248,88 @@ impl Default for Theme {
             text: WHITE,
             subtext: WHITE_DIM,
             accent: ACCENT,
+            icon: None,
+            border: Rgba(0, 0, 0, 0),
+            border_width: 1.0,
+            gradient: None,
+            gradient_angle: 90.0,
+            opacity: 1.0,
         }
+    }
+}
+
+impl Theme {
+    pub fn icon_colour(&self) -> Rgba {
+        self.icon.unwrap_or(self.text)
+    }
+
+    pub fn opacity(&self) -> f32 {
+        if self.opacity.is_finite() { self.opacity.clamp(0.3, 1.0) } else { 1.0 }
+    }
+
+    pub fn border_px(&self, scale: f32) -> f32 {
+        if self.border.3 == 0 { 0.0 } else { (self.border_width.clamp(0.0, 4.0) * scale).max(0.0) }
+    }
+
+    /// A theme whose island is `bg`, solid, with text that stays readable on it.
+    pub fn solid_colour(bg: Rgba, accent: Rgba) -> Theme {
+        let text = readable_on(bg);
+        let subtext = Rgba(text.0, text.1, text.2, 0xA6);
+        Theme { backdrop: Backdrop::Solid, tint: Rgba(bg.0, bg.1, bg.2, 0xFF), text, subtext, accent, ..Theme::default() }
+    }
+}
+
+/// Relative luminance (WCAG) of an sRGB colour.
+pub fn luminance(c: Rgba) -> f32 {
+    let lin = |v: u8| {
+        let s = v as f32 / 255.0;
+        if s <= 0.040_45 { s / 12.92 } else { ((s + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * lin(c.0) + 0.7152 * lin(c.1) + 0.0722 * lin(c.2)
+}
+
+/// WCAG contrast ratio between two colours (1..=21).
+pub fn contrast(a: Rgba, b: Rgba) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
+}
+
+/// White text where it reads well enough (it looks most at home on the
+/// island), near-black where it wouldn't.
+pub fn readable_on(bg: Rgba) -> Rgba {
+    if contrast(WHITE, bg) >= 4.0 || contrast(WHITE, bg) >= contrast(INK, bg) { WHITE } else { INK }
+}
+
+impl Rgba {
+    pub fn hex(self) -> String {
+        if self.3 == 0xFF { format!("#{:02X}{:02X}{:02X}", self.0, self.1, self.2) } else { format!("#{:02X}{:02X}{:02X}{:02X}", self.0, self.1, self.2, self.3) }
+    }
+
+    /// Accepts "#RGB", "RRGGBB", "rgb(1, 2, 3)" and "1,2,3" too, as people paste them.
+    pub fn parse_loose(s: &str) -> Option<Rgba> {
+        let t = s.trim();
+        if let Some(c) = Rgba::parse(t) {
+            return Some(c);
+        }
+        let bare = t.trim_start_matches('#');
+        if bare.len() == 3 && bare.chars().all(|c| c.is_ascii_hexdigit()) {
+            let d: Vec<u8> = bare.chars().map(|c| c.to_digit(16).unwrap_or(0) as u8 * 17).collect();
+            return Some(Rgba(d[0], d[1], d[2], 0xFF));
+        }
+        if (bare.len() == 6 || bare.len() == 8)
+            && let Some(c) = Rgba::parse(&format!("#{bare}"))
+        {
+            return Some(c);
+        }
+        let inner = t.trim_start_matches("rgba").trim_start_matches("rgb").trim_matches(|c| c == '(' || c == ')' || c == ' ');
+        let parts: Vec<&str> = inner.split(',').map(str::trim).collect();
+        if parts.len() == 3 || parts.len() == 4 {
+            let n: Vec<u8> = parts[..3].iter().filter_map(|p| p.parse::<u8>().ok()).collect();
+            if n.len() == 3 {
+                return Some(Rgba(n[0], n[1], n[2], 0xFF));
+            }
+        }
+        None
     }
 }
 
@@ -250,16 +373,40 @@ fn wallpaper_theme() -> Theme {
 }
 
 /// In the order Settings shows them.
-fn builtin_themes() -> [(&'static str, Theme); 11] {
+fn builtin_themes() -> [(&'static str, Theme); 18] {
     let solid = |tint| Theme { backdrop: Backdrop::Solid, tint, ..Theme::default() };
     let glass = |(r, g, b), accent| Theme { tint: Rgba(r, g, b, 0xB8), accent, ..Theme::default() };
+    let colour = |hex: u32, accent| Theme::solid_colour(Rgba((hex >> 16) as u8, (hex >> 8) as u8, hex as u8, 0xFF), accent);
     [
         (WALLPAPER_THEME, wallpaper_theme()),
         ("glass", Theme::default()),
+        // "Original black": the island as Apple's, a hole in the screen.
+        ("black", solid(Rgba(0x00, 0x00, 0x00, 0xFF))),
+        ("midnight", colour(0x101014, Rgba(0x8E, 0xA8, 0xFF, 0xFF))),
+        ("graphite", solid(Rgba(0x24, 0x24, 0x28, 0xFF))),
+        ("ocean-blue", colour(0x007AFF, Rgba(0xFF, 0xFF, 0xFF, 0xFF))),
+        ("emerald", colour(0x10B981, Rgba(0x06, 0x3D, 0x2C, 0xFF))),
+        ("lavender", colour(0x8B5CF6, Rgba(0xFF, 0xFF, 0xFF, 0xFF))),
+        ("crimson", colour(0xE11D48, Rgba(0xFF, 0xE4, 0xE9, 0xFF))),
+        // Blurred, a shade lighter than the glass, with a faint edge.
+        (
+            "frosted",
+            Theme { tint: Rgba(0x3A, 0x3C, 0x42, 0x8C), border: Rgba(0xFF, 0xFF, 0xFF, 0x33), accent: Rgba(0xE8, 0xF1, 0xFF, 0xFF), ..Theme::default() },
+        ),
+        // Inspired by "liquid glass": clear, a soft light from the top, a bright rim.
+        (
+            "liquid",
+            Theme {
+                tint: Rgba(0x26, 0x28, 0x2E, 0x55),
+                gradient: Some(Rgba(0x0E, 0x0F, 0x12, 0x9E)),
+                gradient_angle: 90.0,
+                border: Rgba(0xFF, 0xFF, 0xFF, 0x59),
+                accent: Rgba(0xFF, 0xFF, 0xFF, 0xFF),
+                ..Theme::default()
+            },
+        ),
         // Glass in greys only: no colour at all.
         ("mono", Theme { tint: Rgba(0x1C, 0x1C, 0x1E, 0xB8), accent: Rgba(0xE5, 0xE5, 0xEA, 0xFF), ..Theme::default() }),
-        ("black", solid(Rgba(0x00, 0x00, 0x00, 0xFF))),
-        ("graphite", solid(Rgba(0x2B, 0x2B, 0x2E, 0xFF))),
         (
             "light",
             Theme {
@@ -268,6 +415,7 @@ fn builtin_themes() -> [(&'static str, Theme); 11] {
                 text: INK,
                 subtext: INK_DIM,
                 accent: ACCENT,
+                ..Theme::default()
             },
         ),
         ("ocean", glass((0x0B, 0x25, 0x3B), Rgba(0x66, 0xCC, 0xFF, 0xFF))),
@@ -276,6 +424,16 @@ fn builtin_themes() -> [(&'static str, Theme); 11] {
         ("rose", glass((0x34, 0x13, 0x28), Rgba(0xFF, 0x98, 0xC8, 0xFF))),
         ("violet", glass((0x22, 0x18, 0x3A), Rgba(0xBE, 0xA6, 0xFF, 0xFF))),
     ]
+}
+
+/// Whether `name` is one of the built-in themes (which "Restore" brings back).
+pub fn is_builtin_theme(name: &str) -> bool {
+    builtin_themes().iter().any(|(n, _)| *n == name)
+}
+
+/// A built-in theme as it comes.
+pub fn builtin_theme(name: &str) -> Option<Theme> {
+    builtin_themes().into_iter().find(|(n, _)| *n == name).map(|(_, t)| t)
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -288,11 +446,34 @@ pub struct PopupsCfg {
     pub bluetooth: bool,
     pub notifications: bool,
     pub duration_ms: u32,
+    /// USB devices plugged in or removed.
+    pub usb: bool,
+    /// Screens connected or disconnected.
+    pub displays: bool,
+    /// Wi-Fi joined or left, the internet lost or back.
+    pub network: bool,
+    /// The sound output changed (headphones, speakers).
+    pub audio_output: bool,
+    /// A screenshot was saved to the Screenshots folder.
+    pub screenshots: bool,
 }
 
 impl Default for PopupsCfg {
     fn default() -> Self {
-        Self { volume: true, mic: true, caps_lock: true, brightness: true, bluetooth: true, notifications: true, duration_ms: 1500 }
+        Self {
+            volume: true,
+            mic: true,
+            caps_lock: true,
+            brightness: true,
+            bluetooth: true,
+            notifications: true,
+            duration_ms: 1500,
+            usb: true,
+            displays: true,
+            network: true,
+            audio_output: true,
+            screenshots: true,
+        }
     }
 }
 
@@ -362,19 +543,147 @@ impl Default for ClipboardCfg {
     }
 }
 
+/// Where new notifications show.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Delivery {
+    /// Windows' own banners only: the island lists them but doesn't pop up.
+    Windows,
+    /// Both: Windows' banner and the island's popup.
+    #[default]
+    Mirror,
+    /// The island's popup; Windows' banners are off for the apps it shows
+    /// (by the person, or by PixelPerch when asked), never the centre's history.
+    Island,
+}
+
+impl Delivery {
+    pub fn name(self) -> &'static str {
+        match self {
+            Delivery::Windows => "windows",
+            Delivery::Mirror => "mirror",
+            Delivery::Island => "island",
+        }
+    }
+}
+
+/// How much of a notification the island shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum PreviewText {
+    /// Title and message.
+    #[default]
+    Full,
+    /// The sender or title only.
+    Title,
+    /// Only the app: "New notification".
+    Hidden,
+}
+
+impl PreviewText {
+    pub fn name(self) -> &'static str {
+        match self {
+            PreviewText::Full => "full",
+            PreviewText::Title => "title",
+            PreviewText::Hidden => "hidden",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct NotificationsCfg {
     pub enabled: bool,
     pub muted_apps: Vec<String>,
     /// Pops up also for apps whose banners are off in Windows, so they
-    /// show only on the island (#24).
+    /// show only on the island (#24). Older name of `delivery = "island"`.
     pub without_banners: bool,
+    /// Where new notifications show; when it isn't set, `without_banners`
+    /// decides (`island` or `mirror`).
+    // Not the struct's default (always set): missing means "ask `without_banners`".
+    #[serde(default)]
+    pub delivery: Option<Delivery>,
+    /// How long a notification stays on the island (ms).
+    pub popup_ms: u32,
+    pub preview: PreviewText,
+    /// Apps whose notifications come before others (by name or app id).
+    pub priority_apps: Vec<String>,
+    /// How many notifications the tab keeps after Windows has let them go
+    /// (in memory only; 0 = none).
+    pub history: usize,
 }
 
 impl Default for NotificationsCfg {
     fn default() -> Self {
-        Self { enabled: true, muted_apps: Vec::new(), without_banners: false }
+        Self {
+            enabled: true,
+            muted_apps: Vec::new(),
+            without_banners: false,
+            delivery: Some(Delivery::Mirror),
+            popup_ms: 5000,
+            preview: PreviewText::Full,
+            priority_apps: Vec::new(),
+            history: 50,
+        }
+    }
+}
+
+impl NotificationsCfg {
+    /// The delivery mode in effect, reading the older key when the new one
+    /// isn't there.
+    pub fn delivery(&self) -> Delivery {
+        self.delivery.unwrap_or(if self.without_banners { Delivery::Island } else { Delivery::Mirror })
+    }
+
+    /// How long one shows, kept to something readable.
+    pub fn popup_ms(&self) -> u64 {
+        self.popup_ms.clamp(2000, 15_000) as u64
+    }
+}
+
+/// Battery and charger news on the island.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BatteryCfg {
+    /// Charger plugged in or pulled out.
+    pub charger: bool,
+    /// Fully charged.
+    pub full: bool,
+    /// Reached 80 % while charging (a kind level for the battery).
+    pub at_80: bool,
+    /// Low battery, at this percentage (0 = off).
+    pub low: u8,
+    /// Critical battery, at this percentage (0 = off).
+    pub critical: u8,
+    /// Battery saver switched on or off.
+    pub saver: bool,
+}
+
+impl Default for BatteryCfg {
+    fn default() -> Self {
+        Self { charger: true, full: true, at_80: false, low: 20, critical: 10, saver: true }
+    }
+}
+
+/// Phone and app calls on the island.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct CallsCfg {
+    pub enabled: bool,
+    /// Calls that Phone Link announces (shown, opened in Phone Link).
+    pub phone_link: bool,
+    /// Calls on Windows' own phone lines (Windows.ApplicationModel.Calls),
+    /// answered and ended from the island where Windows allows it.
+    pub windows_lines: bool,
+    /// Calls announced by chat apps' notifications (Teams, WhatsApp...).
+    pub apps: bool,
+    /// The ringing pulse around an incoming call.
+    pub ring_animation: bool,
+}
+
+impl Default for CallsCfg {
+    fn default() -> Self {
+        Self { enabled: true, phone_link: true, windows_lines: true, apps: true, ring_animation: true }
     }
 }
 
@@ -765,6 +1074,8 @@ pub struct Config {
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
+    pub battery: BatteryCfg,
+    pub calls: CallsCfg,
 }
 
 impl Default for Config {
@@ -789,6 +1100,8 @@ impl Default for Config {
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
+            battery: BatteryCfg::default(),
+            calls: CallsCfg::default(),
         };
         c.add_builtin_themes();
         c
@@ -855,6 +1168,8 @@ pub fn parse(text: &str) -> Result<Config, ConfigError> {
     })?;
     cfg.add_builtin_themes();
     cfg.add_later_panels();
+    // An older file says it with `without_banners`; from here on `delivery` does.
+    cfg.notifications.delivery = Some(cfg.notifications.delivery());
     Ok(cfg)
 }
 
@@ -1100,5 +1415,98 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
     fn unknown_theme_name_falls_back_to_glass() {
         let c = parse("theme=\"nope\"").unwrap();
         assert_eq!(c.active_theme().backdrop, Backdrop::Glass);
+    }
+
+    #[test]
+    fn an_older_config_keeps_working_and_its_banner_switch_becomes_island_only() {
+        // Written by 1.2.8: none of the new keys.
+        let old = parse("theme = \"black\"\n[notifications]\nwithout_banners = true\nmuted_apps = [\"Mail\"]\n").unwrap();
+        assert_eq!(old.notifications.delivery(), Delivery::Island);
+        assert_eq!(old.notifications.muted_apps, ["Mail"]);
+        assert_eq!(parse("").unwrap().notifications.delivery(), Delivery::Mirror, "as before: both");
+        // The new key wins once it is written.
+        let c = parse("[notifications]\nwithout_banners = true\ndelivery = \"windows\"\n").unwrap();
+        assert_eq!(c.notifications.delivery(), Delivery::Windows);
+    }
+
+    #[test]
+    fn notifications_stay_about_five_seconds_and_never_flash_by() {
+        let n = parse("").unwrap().notifications;
+        assert_eq!(n.popup_ms(), 5000);
+        assert_eq!(parse("[notifications]\npopup_ms = 100").unwrap().notifications.popup_ms(), 2000);
+        assert_eq!(parse("[notifications]\npopup_ms = 99999").unwrap().notifications.popup_ms(), 15_000);
+        assert_eq!(n.preview, PreviewText::Full);
+        assert_eq!(parse("[notifications]\npreview = \"hidden\"").unwrap().notifications.preview, PreviewText::Hidden);
+    }
+
+    #[test]
+    fn battery_and_call_news_default_on_and_can_be_turned_off() {
+        let c = parse("").unwrap();
+        assert!(c.battery.charger && c.battery.full && !c.battery.at_80);
+        assert_eq!((c.battery.low, c.battery.critical), (20, 10));
+        assert!(c.calls.enabled && c.calls.phone_link && c.calls.windows_lines);
+        let off = parse("[battery]\ncharger = false\nlow = 0\n[calls]\nenabled = false\n").unwrap();
+        assert!(!off.battery.charger && off.battery.low == 0 && !off.calls.enabled);
+        assert!(c.popups.usb && c.popups.network && c.popups.displays && c.popups.audio_output && c.popups.screenshots);
+    }
+
+    #[test]
+    fn the_island_sits_in_the_middle_at_normal_speed_until_moved() {
+        let i = parse("").unwrap().island;
+        assert_eq!((i.position, i.speed), (Position::Center, BarSpeed::Normal));
+        let c = parse("[island]\nposition = \"right\"\nside_offset = 40\nspeed = \"quick\"").unwrap();
+        assert_eq!((c.island.position, c.island.side_offset, c.island.speed), (Position::Right, 40.0, BarSpeed::Quick));
+    }
+
+    #[test]
+    fn a_theme_written_before_borders_and_gradients_still_reads() {
+        let c = parse("[themes.mine]\nbackdrop = \"solid\"\ntint = \"#202020\"\naccent = \"#FF0000\"").unwrap();
+        let t = &c.themes["mine"];
+        assert_eq!((t.border.3, t.gradient, t.opacity()), (0, None, 1.0));
+        assert_eq!(t.border_px(2.0), 0.0, "no line without a colour");
+        let g = parse("[themes.g]\ngradient = \"#000000\"\nborder = \"#FFFFFF40\"\nborder_width = 9\nopacity = 0.1").unwrap();
+        let t = &g.themes["g"];
+        assert_eq!(t.gradient, Some(Rgba(0, 0, 0, 0xFF)));
+        assert_eq!((t.border_px(1.0), t.opacity()), (4.0, 0.3), "kept within bounds");
+    }
+
+    #[test]
+    fn the_requested_presets_are_there_with_their_colours() {
+        let c = parse("").unwrap();
+        for name in ["black", "midnight", "graphite", "ocean-blue", "emerald", "lavender", "crimson", "frosted", "liquid", "wallpaper"] {
+            assert!(c.themes.contains_key(name), "{name}");
+            assert!(is_builtin_theme(name));
+        }
+        assert_eq!(c.themes["black"].tint, Rgba(0, 0, 0, 0xFF));
+        assert_eq!(c.themes["midnight"].tint, Rgba(0x10, 0x10, 0x14, 0xFF));
+        assert_eq!(c.themes["graphite"].tint, Rgba(0x24, 0x24, 0x28, 0xFF));
+        assert_eq!(c.themes["ocean-blue"].tint, Rgba(0x00, 0x7A, 0xFF, 0xFF));
+        assert_eq!(c.themes["emerald"].tint, Rgba(0x10, 0xB9, 0x81, 0xFF));
+        assert_eq!(c.themes["lavender"].tint, Rgba(0x8B, 0x5C, 0xF6, 0xFF));
+        assert_eq!(c.themes["crimson"].tint, Rgba(0xE1, 0x1D, 0x48, 0xFF));
+        assert!(!is_builtin_theme("mine"));
+    }
+
+    #[test]
+    fn coloured_themes_keep_their_text_readable() {
+        let c = parse("").unwrap();
+        for name in ["black", "midnight", "ocean-blue", "emerald", "lavender", "crimson"] {
+            let t = &c.themes[name];
+            assert!(contrast(t.text, t.tint) >= 4.0, "{name}: {}", contrast(t.text, t.tint));
+        }
+        assert_eq!(readable_on(Rgba(0x10, 0xB9, 0x81, 0xFF)), INK, "dark text on emerald");
+        assert_eq!(readable_on(Rgba(0, 0, 0, 0xFF)), WHITE);
+    }
+
+    #[test]
+    fn colours_are_read_as_people_paste_them() {
+        assert_eq!(Rgba::parse_loose("#0A84FF"), Some(Rgba(0x0A, 0x84, 0xFF, 0xFF)));
+        assert_eq!(Rgba::parse_loose("0a84ff"), Some(Rgba(0x0A, 0x84, 0xFF, 0xFF)));
+        assert_eq!(Rgba::parse_loose("#fff"), Some(Rgba(0xFF, 0xFF, 0xFF, 0xFF)));
+        assert_eq!(Rgba::parse_loose("rgb(16, 185, 129)"), Some(Rgba(16, 185, 129, 0xFF)));
+        assert_eq!(Rgba::parse_loose(" 1,2,3 "), Some(Rgba(1, 2, 3, 0xFF)));
+        assert_eq!(Rgba::parse_loose("blue"), None);
+        assert_eq!(Rgba(0x10, 0xB9, 0x81, 0xFF).hex(), "#10B981");
+        assert_eq!(Rgba(1, 2, 3, 4).hex(), "#01020304");
     }
 }

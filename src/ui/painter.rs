@@ -195,6 +195,22 @@ impl Painter<'_> {
         unsafe { self.ctx.FillRoundedRectangle(&rr, &brush) }
     }
 
+    /// A rounded rectangle fading from `from` to `to` at `angle` degrees,
+    /// as the island's gradient themes (`render::island::gradient_points`).
+    pub fn round_rect_gradient(&mut self, r: RectF, radius: f32, from: Rgba, to: Rgba, angle: f32) {
+        let (s, e) = crate::render::island::gradient_points(angle);
+        let at = |v: Vector2| Vector2 { x: r.x + v.x * r.w, y: r.y + v.y * r.h };
+        let rt: &ID2D1RenderTarget = &self.ctx;
+        let stops = [D2D1_GRADIENT_STOP { position: 0.0, color: d2d_color(from) }, D2D1_GRADIENT_STOP { position: 1.0, color: d2d_color(to) }];
+        unsafe {
+            let Ok(stops) = rt.CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP) else { return };
+            let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint: at(s), endPoint: at(e) };
+            let Ok(brush) = self.ctx.CreateLinearGradientBrush(&props, None, &stops) else { return };
+            let rr = D2D1_ROUNDED_RECT { rect: d2d_rect(r), radiusX: radius, radiusY: radius };
+            self.ctx.FillRoundedRectangle(&rr, &brush);
+        }
+    }
+
     /// Clips drawing to `r` until `pop_clip`.
     pub fn push_clip(&mut self, r: RectF) {
         unsafe { self.ctx.PushAxisAlignedClip(&d2d_rect(r), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE) }

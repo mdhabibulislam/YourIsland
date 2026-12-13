@@ -51,6 +51,20 @@ pub enum Control {
     Player,
     /// The languages as chips (`general.language`).
     Language,
+    /// Apps whose notifications come first, as chips; × takes one off.
+    Priority,
+    /// How Island Only works, Windows' page for it, and the way back.
+    IslandSetup,
+    /// What each call provider can do on this PC.
+    CallStatus,
+    /// Labelled test popups.
+    Simulate,
+    /// What works on this PC and the last problems.
+    Diagnostics,
+    /// What stays on this PC.
+    PrivacyFacts,
+    /// The theme in use: its colours, line, opacity and buttons.
+    ThemeEditor,
 }
 
 pub struct Row {
@@ -83,6 +97,13 @@ impl Control {
                 | Control::AiAssistants
                 | Control::AiAdd
                 | Control::Player
+                | Control::Priority
+                | Control::IslandSetup
+                | Control::CallStatus
+                | Control::Simulate
+                | Control::Diagnostics
+                | Control::PrivacyFacts
+                | Control::ThemeEditor
         )
     }
 }
@@ -129,6 +150,19 @@ fn slider(table: &'static str, key: &'static str, min: f32, max: f32, step: f32,
 }
 
 pub fn pages() -> Vec<Page> {
+    let mut pages = all_pages();
+    // An edition without a feed of its own doesn't look for updates: no switch for it.
+    if !crate::update::UPDATES {
+        for p in &mut pages {
+            p.rows.retain(|r| r.label != UPDATES_ROW);
+        }
+    }
+    pages
+}
+
+const UPDATES_ROW: &str = k!("Look for updates");
+
+fn all_pages() -> Vec<Page> {
     vec![
         Page {
             title: k!("General"),
@@ -137,7 +171,7 @@ pub fn pages() -> Vec<Page> {
             colour: Rgba(0x8A, 0x8F, 0x98, 0xFF),
             rows: vec![
                 row(k!("Start with Windows"), k!("Open PixelPerch when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
-                row(k!("Look for updates"), k!("On GitHub, every 10 minutes; they are installed when you say so"), toggle("general", "updates", |c| c.general.updates)),
+                row(UPDATES_ROW, k!("On GitHub, every 10 minutes; they are installed when you say so"), toggle("general", "updates", |c| c.general.updates)),
                 row(
                     k!("Show tray icon"),
                     k!("Without it, right-click the island for Settings and Quit"),
@@ -198,6 +232,7 @@ pub fn pages() -> Vec<Page> {
             colour: Rgba(0xC9, 0x4F, 0xE0, 0xFF),
             rows: vec![
                 row(k!("Theme"), k!("Colours of the island"), Control::Themes),
+                row(k!("Colours"), k!("Built-in themes are copied first, so they stay as they are"), Control::ThemeEditor),
                 row(k!("Solid when closed"), k!("Windows behind don't show through; music colours still do"), toggle("island", "solid", |c| c.island.solid)),
                 row(
                     k!("Shape"),
@@ -216,6 +251,32 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Closed corners"), "", slider("island", "radius_collapsed", 4.0, 22.0, 1.0, "", |c| c.island.radius_collapsed)).apart(),
                 row(k!("Open corners"), "", slider("island", "radius_expanded", 12.0, 40.0, 1.0, "", |c| c.island.radius_expanded)),
                 row(k!("Gap from top"), k!("Floating shape only"), slider("island", "top_offset", 0.0, 24.0, 1.0, "", |c| c.island.top_offset)),
+                row(
+                    k!("Position"),
+                    k!("Where along the top edge the island sits"),
+                    Control::Choice {
+                        table: "island",
+                        key: "position",
+                        options: &[("left", k!("Left")), ("center", k!("Center")), ("right", k!("Right"))],
+                        get: |c| c.island.position.name(),
+                    },
+                )
+                .apart(),
+                row(k!("Gap from the side"), k!("When it sits left or right"), slider("island", "side_offset", 0.0, 400.0, 4.0, "", |c| c.island.side_offset)),
+                row(
+                    k!("Animation speed"),
+                    k!("Off in Windows' Animation effects makes every change instant"),
+                    Control::Choice {
+                        table: "island",
+                        key: "speed",
+                        options: &[("calm", k!("Calm")), ("normal", k!("Normal")), ("quick", k!("Quick"))],
+                        get: |c| match c.island.speed {
+                            BarSpeed::Calm => "calm",
+                            BarSpeed::Normal => "normal",
+                            BarSpeed::Quick => "quick",
+                        },
+                    },
+                ),
             ],
         },
         Page {
@@ -239,8 +300,41 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Microphone mute"), "", toggle("popups", "mic", |c| c.popups.mic)),
                 row(k!("Caps Lock"), "", toggle("popups", "caps_lock", |c| c.popups.caps_lock)),
                 row(k!("Brightness"), "", toggle("popups", "brightness", |c| c.popups.brightness)),
-                row(k!("Bluetooth devices"), "", toggle("popups", "bluetooth", |c| c.popups.bluetooth)),
+                row(k!("Screenshots"), k!("Saved to your Screenshots folder by Windows or Snipping Tool"), toggle("popups", "screenshots", |c| c.popups.screenshots)),
                 row(k!("Notifications"), k!("New notifications drop down from the island"), toggle("popups", "notifications", |c| c.popups.notifications)),
+            ],
+        },
+        Page {
+            title: k!("Connections"),
+            glyph: '\u{E702}',
+            subtitle: k!("Charger, battery and the devices you connect"),
+            colour: Rgba(0x1F, 0xA8, 0xC9, 0xFF),
+            rows: vec![
+                row(k!("Charger"), k!("Plugged in or pulled out"), toggle("battery", "charger", |c| c.battery.charger)),
+                row(k!("Fully charged"), "", toggle("battery", "full", |c| c.battery.full)),
+                row(k!("Charged to 80%"), k!("A kind level to unplug at"), toggle("battery", "at_80", |c| c.battery.at_80)),
+                row(k!("Low battery"), k!("0 turns it off"), slider("battery", "low", 0.0, 50.0, 5.0, "%", |c| f32::from(c.battery.low))),
+                row(k!("Critical battery"), k!("Comes before everything but an incoming call"), slider("battery", "critical", 0.0, 25.0, 1.0, "%", |c| f32::from(c.battery.critical))),
+                row(k!("Battery saver"), k!("Switched on or off"), toggle("battery", "saver", |c| c.battery.saver)),
+                row(k!("Bluetooth devices"), k!("Connected and disconnected, with their battery when they tell it"), toggle("popups", "bluetooth", |c| c.popups.bluetooth)).apart(),
+                row(k!("USB devices"), k!("Plugged in or removed"), toggle("popups", "usb", |c| c.popups.usb)),
+                row(k!("Screens"), k!("Connected or disconnected"), toggle("popups", "displays", |c| c.popups.displays)),
+                row(k!("Wi-Fi and internet"), k!("Joined, left, lost or back"), toggle("popups", "network", |c| c.popups.network)),
+                row(k!("Sound output"), k!("Headphones or speakers took over"), toggle("popups", "audio_output", |c| c.popups.audio_output)),
+            ],
+        },
+        Page {
+            title: k!("Calls"),
+            glyph: '\u{E717}',
+            subtitle: k!("Incoming and ongoing calls on the island"),
+            colour: Rgba(0x30, 0xB8, 0x5A, 0xFF),
+            rows: vec![
+                row(k!("Show calls"), k!("Calls come before everything else"), toggle("calls", "enabled", |c| c.calls.enabled)),
+                row(k!("Phone Link"), k!("Who is calling; answer on Phone Link's own notification"), toggle("calls", "phone_link", |c| c.calls.phone_link)),
+                row(k!("Call apps"), k!("Teams, WhatsApp and others that announce calls in a notification"), toggle("calls", "apps", |c| c.calls.apps)),
+                row(k!("Windows phone lines"), k!("Accept, decline, mute and end from the island where Windows allows it"), toggle("calls", "windows_lines", |c| c.calls.windows_lines)),
+                row(k!("Ringing pulse"), k!("Around an incoming call"), toggle("calls", "ring_animation", |c| c.calls.ring_animation)),
+                row(k!("On this PC"), "", Control::CallStatus),
             ],
         },
         Page {
@@ -518,12 +612,48 @@ pub fn pages() -> Vec<Page> {
             rows: vec![
                 row(k!("Show notifications"), k!("Mirror Windows notifications in the island"), toggle("notifications", "enabled", |c| c.notifications.enabled)),
                 row(
-                    k!("Pop up when Windows' banners are off"),
-                    k!("Turn off an app's banners in Windows to see it only here"),
-                    toggle("notifications", "without_banners", |c| c.notifications.without_banners),
-                ),
+                    k!("Where they pop up"),
+                    k!("Island only shows apps whose banners you turned off in Windows"),
+                    Control::Choice {
+                        table: "notifications",
+                        key: "delivery",
+                        options: &[("windows", k!("Windows only")), ("mirror", k!("Mirror")), ("island", k!("Island only"))],
+                        get: |c| c.notifications.delivery().name(),
+                    },
+                )
+                .apart(),
+                row(k!("Time on the island"), k!("Kept while the pointer is on it"), slider("notifications", "popup_ms", 2000.0, 15000.0, 500.0, " ms", |c| c.notifications.popup_ms() as f32)),
+                row(k!("Island only"), "", Control::IslandSetup),
+                row(k!("Priority apps"), k!("Their notifications come first; add one from the Notifications tab"), Control::Priority),
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
+        },
+        Page {
+            title: k!("Privacy"),
+            glyph: '\u{E72E}',
+            subtitle: k!("What the island shows, and what it keeps"),
+            colour: Rgba(0x5B, 0x6B, 0x86, 0xFF),
+            rows: vec![
+                row(
+                    k!("Notification text"),
+                    k!("On the island's popups; the tab always shows all of it"),
+                    Control::Choice {
+                        table: "notifications",
+                        key: "preview",
+                        options: &[("full", k!("Title and text")), ("title", k!("Title only")), ("hidden", k!("Hidden"))],
+                        get: |c| c.notifications.preview.name(),
+                    },
+                ),
+                row(k!("Notifications kept"), k!("After Windows lets them go; in memory only, gone when PixelPerch quits"), slider("notifications", "history", 0.0, 200.0, 10.0, "", |c| c.notifications.history as f32)),
+                row(k!("Stays on this PC"), "", Control::PrivacyFacts),
+            ],
+        },
+        Page {
+            title: k!("Diagnostics"),
+            glyph: '\u{E9D9}',
+            subtitle: k!("What works on this PC, and test popups"),
+            colour: Rgba(0x8E, 0x8E, 0x93, 0xFF),
+            rows: vec![row(k!("Status"), "", Control::Diagnostics), row(k!("Test popups"), "", Control::Simulate)],
         },
         Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Updates"), "", Control::Updates)] },
     ]
@@ -633,9 +763,11 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..8, 8..10, 10..11]);
-        // The theme cards stand alone; sizes and corners each have their own card.
-        assert_eq!(cards_of("Appearance"), [0..1, 1..3, 3..7, 7..10]);
+        // The switch for updates shows only in an edition with a feed of its own.
+        let u = usize::from(crate::update::UPDATES);
+        assert_eq!(cards_of("General"), [0..2 + u, 2 + u..7 + u, 7 + u..9 + u, 9 + u..10 + u]);
+        // The theme cards and the colours stand alone; sizes, corners and place each have their own card.
+        assert_eq!(cards_of("Appearance"), [0..1, 1..2, 2..4, 4..8, 8..11, 11..14]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..3));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2]);

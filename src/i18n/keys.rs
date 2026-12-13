@@ -8,6 +8,8 @@ use std::path::Path;
 use super::{Lang, entry, placeholders};
 
 const KEYS: &str = include_str!("lang/keys.txt");
+/// This edition's own text, kept in English in every language.
+const ENGLISH_ONLY: &str = include_str!("lang/english-only.txt");
 
 /// The string literals marked in `src`: (key, where it is).
 pub fn scan(src: &str) -> Vec<String> {
@@ -177,11 +179,29 @@ fn language_files_are_well_formed() {
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
-/// Un-ignore when the translations are done: every key has a translation
-/// in every language file.
+#[test]
+fn english_only_text_is_all_still_in_use_and_not_translated_anywhere() {
+    let listed = listed_keys();
+    let mut problems = Vec::new();
+    for k in ENGLISH_ONLY.lines().map(|l| l.trim_end_matches('\r')).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        if !listed.contains(k) {
+            problems.push(format!("{k:?} is no longer in keys.txt"));
+        }
+        for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
+            if super::parse(lang.file()).contains_key(k) {
+                problems.push(format!("{k:?} is translated in {}.txt: take it out of english-only.txt", lang.code()));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// Every key has a translation in every language file, except this
+/// edition's own text in `english-only.txt`, which shows in English.
 #[test]
 fn every_key_is_translated_in_every_language() {
-    let listed = listed_keys();
+    let english: BTreeSet<&str> = ENGLISH_ONLY.lines().map(|l| l.trim_end_matches('\r')).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+    let listed: BTreeSet<&str> = listed_keys().into_iter().filter(|k| !english.contains(k)).collect();
     let mut report = Vec::new();
     for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
         let table = super::parse(lang.file());

@@ -39,6 +39,8 @@ pub const WM_APP_APPBAR: u32 = WM_APP + 12;
 pub const WM_APP_PINS: u32 = WM_APP + 13;
 /// The network connection changed, for the dock's network button.
 pub const WM_APP_NET: u32 = WM_APP + 14;
+/// From Settings, Diagnostics: show a test popup (a `popups::Simulation` in wParam).
+pub const WM_APP_SIMULATE: u32 = WM_APP + 15;
 
 #[derive(Debug)]
 pub enum AppEvent {
@@ -53,7 +55,12 @@ pub enum AppEvent {
     MicMuted(bool),
     CapsLock(bool),
     Brightness(u8),
-    BluetoothConnected { name: String, battery: Option<u8> },
+    /// A Bluetooth device connected or disconnected (not one merely found).
+    Bluetooth { name: String, battery: Option<u8>, connected: bool, kind: crate::popups::DeviceKind },
+    /// News from a phone line or an app that rings.
+    Call(crate::calls::CallNews),
+    /// USB, screens, network, sound output, screenshots.
+    SystemNews { topic: crate::popups::Topic, title: String, detail: String, ok: bool },
     /// The default audio device changed; re-bind volume watchers.
     AudioDeviceChanged,
     /// The media session to show changed (None: nothing is playing anywhere).

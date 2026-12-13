@@ -1271,7 +1271,11 @@ mod tests {
         let cfg = crate::config::Config::default();
         for (name, theme) in &cfg.themes {
             assert_eq!(battery_color(false, theme), theme.text, "{name}");
-            let want = if name == "light" { CHARGING_ON_LIGHT } else { CHARGING };
+            // Dark text means a light island ("light", "emerald"): a deeper green.
+            let Rgba(r, g, b, _) = theme.text;
+            let dark_text = 0.299 * f32::from(r) + 0.587 * f32::from(g) + 0.114 * f32::from(b) < 128.0;
+            assert_eq!(dark_text, ["light", "emerald"].contains(&name.as_str()), "{name}");
+            let want = if dark_text { CHARGING_ON_LIGHT } else { CHARGING };
             assert_eq!(battery_color(true, theme), want, "{name}");
         }
     }

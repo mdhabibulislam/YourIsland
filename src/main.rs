@@ -6,6 +6,7 @@
 mod i18n;
 mod ai;
 mod app;
+mod calls;
 mod autostart;
 mod calendar;
 mod clipboard;
@@ -13,6 +14,7 @@ mod controls;
 mod notes;
 mod notifications;
 mod config;
+mod diag;
 mod events;
 mod kept;
 mod layout;

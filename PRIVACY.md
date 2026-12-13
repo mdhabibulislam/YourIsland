@@ -12,7 +12,9 @@ PC.
 | What | What for | Kept |
 |---|---|---|
 | What you copy | the clipboard history | at most 200 items unless you choose another number, until you delete them |
-| Your notifications, if Windows gives it access | to show them in the island | not saved |
+| Your notifications, if Windows gives it access | to show them in the island; this edition keeps the ones Windows drops in memory, for its history | not saved: gone when PixelPerch quits |
+| Calls: the caller's name or number, from Windows' phone lines or from apps' notifications (this edition) | to show the call | not saved |
+| Names of the Bluetooth and USB devices you connect, the Wi-Fi network, screens, sound output and the battery (this edition) | to show them in a popup | not saved, never logged |
 | Which app is in front and which run behind it | screen time: names of apps and minutes | at most 14 days |
 | Wi-Fi networks nearby, when you open their list | to show and join them. Windows counts this as your location and asks you first | not saved |
 | What plays on your PC | the music tab | not saved |

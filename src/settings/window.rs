@@ -35,6 +35,8 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
+use super::status::{self as status, StatusHit};
+use super::theme_edit::{self as theme_edit, EditHit};
 use super::model::{Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
@@ -48,7 +50,7 @@ use crate::ui::touch;
 
 const CLASS: PCWSTR = w!("PixelPerchSettings");
 const START_W: f32 = 940.0;
-const START_H: f32 = 660.0;
+const START_H: f32 = 740.0;
 const MIN_W: f32 = 780.0;
 const MIN_H: f32 = 520.0;
 const SIDEBAR_W: f32 = 236.0;
@@ -105,6 +107,10 @@ enum Hit {
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
+    /// Take this app off the priority list.
+    Unprioritize(String),
+    Status(StatusHit),
+    Edit(EditHit),
 }
 
 /// Looks again while a calendar link is being checked.
@@ -141,6 +147,8 @@ struct View {
     provider: usize,
     /// What the last Paste link found wrong.
     apps_said: Option<&'static str>,
+    /// What the last theme button did or found wrong.
+    edit_said: Option<&'static str>,
     /// The mouse, for what lights up under it.
     ptr: Pointer,
     /// The client area in DIPs.
@@ -297,7 +305,7 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0) },
+            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, edit_said: None, ptr: Pointer::default(), size: (0.0, 0.0) },
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -533,9 +541,23 @@ impl Win {
                 let list: Vec<String> = self.view.cfg.clipboard.skip_apps.iter().filter(|a| **a != app).cloned().collect();
                 self.write("clipboard", "skip_apps", &toml_array(&list));
             }
+            Hit::Unprioritize(app) => {
+                let list: Vec<String> = self.view.cfg.notifications.priority_apps.iter().filter(|a| **a != app).cloned().collect();
+                self.write("notifications", "priority_apps", &toml_array(&list));
+            }
+            Hit::Status(StatusHit::Open(page)) => shell_open(page),
+            Hit::Status(StatusHit::Restore) => {
+                // PixelPerch never turned Windows' banners off: putting them
+                // back is the person's, on Windows' page; the island pops up
+                // alongside again at once.
+                self.write("notifications", "delivery", &toml_string("mirror"));
+                shell_open(status::NOTIFICATION_SETTINGS);
+            }
+            Hit::Status(StatusHit::Simulate(i)) => simulate(i),
+            Hit::Edit(h) => self.on_edit(h),
             Hit::OpenData => shell_open(&config::data_dir().to_string_lossy()),
             Hit::OpenConfig => shell_open(&config::config_path().to_string_lossy()),
-            Hit::Project => shell_open(crate::update::PAGE),
+            Hit::Project => shell_open(crate::update::EDITION_PAGE),
             Hit::Support => shell_open(crate::update::SPONSOR),
             Hit::CheckUpdate => crate::update::check_now(),
             Hit::InstallUpdate => crate::update::ask_install(),
@@ -582,6 +604,82 @@ impl Win {
                 }
             }
             AppsHit::Player(id) => self.write("music", "player", &toml_string(&id)),
+        }
+    }
+
+    /// A change to the theme in use, or one of its buttons.
+    fn on_edit(&mut self, h: EditHit) {
+        let now = self.view.cfg.active_theme().clone();
+        self.view.edit_said = None;
+        let changed = match &h {
+            EditHit::Pick(part, c) => Some(theme_edit::with_colour(&now, *part, *c)),
+            EditHit::Paste(part) => {
+                // Only on a press: the clipboard is read once and not kept.
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let got = Rgba::parse_loose(&text).map(|c| theme_edit::with_colour(&now, *part, c));
+                if got.is_none() {
+                    self.view.edit_said = Some(k!("The clipboard has no colour, like #1E90FF or 30,144,255."));
+                }
+                got
+            }
+            EditHit::Off(part) => Some(theme_edit::without(&now, *part)),
+            EditHit::Step(knob, steps) => Some(theme_edit::stepped(&now, *knob, *steps)),
+            EditHit::Backdrop(b) => Some(Theme { backdrop: *b, ..now.clone() }),
+            _ => None,
+        };
+        if let Some(t) = changed {
+            let (name, _) = theme_edit::target(&self.view.cfg);
+            return self.save_theme(&name, &t);
+        }
+        let name = self.view.cfg.theme.clone();
+        let table = format!("themes.{name}");
+        match h {
+            EditHit::Export => {
+                let text = theme_edit::export_text(&name, &now);
+                let ok = crate::clipboard::watch::write(self.hwnd, crate::clipboard::watch::Payload::Text(&text)).is_ok();
+                self.view.edit_said = Some(if ok { k!("Copied. Paste it to share or keep the theme.") } else { k!("The clipboard is busy; try again.") });
+            }
+            EditHit::Import => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                match theme_edit::import(&self.view.cfg, &text) {
+                    Some((new, t)) => self.save_theme(&new, &t),
+                    None => self.view.edit_said = Some(k!("The clipboard has no theme. Export one first.")),
+                }
+            }
+            EditHit::Rename => {
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                match theme_edit::clean_name(&text).map(|n| theme_edit::free_name(&self.view.cfg, &n)) {
+                    Some(new) => {
+                        let theme = toml_string(&new);
+                        let to = format!("themes.{new}");
+                        self.adopt(super::edit::save_with(|t| super::edit::set_value(&super::edit::rename_table(t, &table, &to), "", "theme", &theme)));
+                    }
+                    None => self.view.edit_said = Some(k!("Copy a name first, then click Rename.")),
+                }
+            }
+            EditHit::Delete => {
+                let glass = toml_string("glass");
+                self.adopt(super::edit::save_with(|t| super::edit::set_value(&super::edit::remove_table(t, &table), "", "theme", &glass)));
+            }
+            EditHit::Restore => self.adopt(super::edit::save_with(|t| super::edit::remove_table(t, &table))),
+            _ => {}
+        }
+    }
+
+    /// Writes theme `name` whole and makes it the one in use.
+    fn save_theme(&mut self, name: &str, t: &Theme) {
+        let keys = theme_edit::theme_keys(t);
+        let refs: Vec<(&str, &str)> = keys.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        self.write_all(&format!("themes.{name}"), &refs);
+        if self.view.cfg.theme != name {
+            self.write("", "theme", &toml_string(name));
+        }
+    }
+
+    fn adopt(&mut self, saved: std::result::Result<Config, String>) {
+        match saved {
+            Ok(c) => self.view.cfg = c,
+            Err(e) => log::debug(&format!("settings: {e}")),
         }
     }
 
@@ -665,8 +763,9 @@ impl View {
         p.round_rect(RectF { x: 0.0, y: 0.0, w: SIDEBAR_W, h }, 0.0, faint(0x06));
         p.round_rect(RectF { x: SIDEBAR_W - 1.0, y: 0.0, w: 1.0, h }, 0.0, faint(0x0E));
         draw_brand(p);
+        let step = nav_step(h, self.pages.len());
         for (i, page) in self.pages.iter().enumerate() {
-            let r = RectF { x: 12.0, y: NAV_TOP + i as f32 * NAV_STEP, w: SIDEBAR_W - 24.0, h: NAV_H };
+            let r = RectF { x: 12.0, y: NAV_TOP + i as f32 * step, w: SIDEBAR_W - 24.0, h: (step - 4.0).min(NAV_H) };
             self.draw_nav(p, r, page, i == self.page);
             hits.push((r, Hit::Nav(i)));
         }
@@ -776,14 +875,26 @@ impl View {
         widgets::card(p, r);
         let theme = self.cfg.active_theme();
         let isl = &self.cfg.island;
-        let fill = Rgba(theme.tint.0, theme.tint.1, theme.tint.2, theme.tint.3.max(0xC0));
+        // As the island shows it: its opacity, gradient and line.
+        let o = theme.opacity();
+        let fade = |c: Rgba, floor: u8| Rgba(c.0, c.1, c.2, (f32::from(c.3.max(floor)) * o) as u8);
+        let shape = |p: &mut Painter, at: RectF, radius: f32| {
+            match theme.gradient {
+                Some(to) => p.round_rect_gradient(at, radius, fade(theme.tint, 0xC0), fade(to, 0xC0), theme.gradient_angle),
+                None => p.round_rect(at, radius, fade(theme.tint, 0xC0)),
+            }
+            let line = theme.border_px(1.0);
+            if line > 0.0 {
+                p.round_rect_stroke(at, radius, line, fade(theme.border, 0));
+            }
+        };
         let cw = isl.collapsed_w.min(r.w / 2.0 - 40.0);
         let closed = RectF { x: r.x + r.w * 0.25 - cw / 2.0, y: r.y + r.h / 2.0 - isl.collapsed_h / 2.0, w: cw, h: isl.collapsed_h };
-        p.round_rect(closed, isl.radius_collapsed.min(closed.h / 2.0), fill);
+        shape(p, closed, isl.radius_collapsed.min(closed.h / 2.0));
         p.circle(closed.x + closed.w - 18.0, closed.y + closed.h / 2.0, 3.5, theme.accent);
         let k = (r.h - 24.0) / isl.expanded_h;
         let open = RectF { w: isl.expanded_w * k, h: isl.expanded_h * k, x: r.x + r.w * 0.72 - isl.expanded_w * k / 2.0, y: r.y + 12.0 };
-        p.round_rect(open, isl.radius_expanded * k, fill);
+        shape(p, open, isl.radius_expanded * k);
         let st = TextStyle { size: 11.0, align: Align::Center, ..TextStyle::default() };
         p.text(&format!("{} · {} · {}", tr("Music"), tr("Tasks"), tr("Clipboard")), RectF { y: open.y + 8.0, h: 16.0, ..open }, &TextStyle { color: theme.text, ..st });
         p.progress(RectF { x: open.x + 16.0, y: open.y + open.h - 22.0, w: open.w - 32.0, h: 4.0 }, 0.4, theme.accent);
@@ -854,6 +965,30 @@ impl View {
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
+            }
+            Control::Priority => {
+                let hint = tr("None yet.");
+                self.draw_chips(p, r, &self.cfg.notifications.priority_apps, hint, Hit::Unprioritize, hits);
+            }
+            Control::IslandSetup | Control::CallStatus | Control::Simulate => {
+                let mut got = Vec::new();
+                let d = crate::diag::get();
+                match row.control {
+                    Control::IslandSetup => status::draw_setup(p, &self.ptr, r, &self.cfg, &d, &mut got),
+                    Control::CallStatus => status::draw_calls(p, &self.ptr, r, &d, &mut got),
+                    _ => status::draw_simulate(p, &self.ptr, r, &mut got),
+                }
+                hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Status(h))));
+            }
+            Control::Diagnostics => {
+                let identity = crate::notifications::listener::has_package_identity();
+                status::draw_diag(p, r, &self.cfg, &crate::diag::get(), identity);
+            }
+            Control::PrivacyFacts => status::draw_privacy(p, r),
+            Control::ThemeEditor => {
+                let mut got = Vec::new();
+                theme_edit::draw(p, &self.ptr, r, &self.cfg, self.edit_said.map(tr), &mut got);
+                hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Edit(h))));
             }
         }
     }
@@ -963,12 +1098,17 @@ impl View {
     }
 }
 
-/// A tiny island as the logo, the app's name and "Settings".
+/// How far apart the sidebar's pages are: closer together in a short window,
+/// so every page stays in reach.
+fn nav_step(h: f32, pages: usize) -> f32 {
+    ((h - NAV_TOP - SUPPORT_FOOT) / pages.max(1) as f32).clamp(26.0, NAV_STEP)
+}
+
 /// Where the Support link sits: at the sidebar's foot, when that is
 /// clear of the pages above it; otherwise only the About card has it.
 fn support_spot(h: f32, pages: usize) -> Option<RectF> {
     let y = h - SUPPORT_FOOT - NAV_H;
-    let below_pages = NAV_TOP + pages as f32 * NAV_STEP;
+    let below_pages = NAV_TOP + pages as f32 * nav_step(h, pages);
     (y >= below_pages).then_some(RectF { x: 12.0, y, w: SIDEBAR_W - 24.0, h: NAV_H })
 }
 
@@ -1031,7 +1171,13 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
-        Control::Muted | Control::Skipped => 100.0,
+        Control::Muted | Control::Skipped | Control::Priority => 100.0,
+        Control::IslandSetup => status::setup_height(cfg, &crate::diag::get()),
+        Control::CallStatus => status::calls_height(),
+        Control::Simulate => status::simulate_height(w),
+        Control::Diagnostics => status::diag_height(cfg, &crate::diag::get()),
+        Control::PrivacyFacts => status::privacy_height(),
+        Control::ThemeEditor => theme_edit::height(w),
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,
         Control::Calendars => calendars::height(feeds::feeds().len()),
@@ -1083,6 +1229,8 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
     let check = |words: &str| ((!words.is_empty()).then(|| words.to_string()), tr("Check for updates"), Hit::CheckUpdate);
     match s {
         Status::Unknown if crate::store::STORE => check(tr("Updates come from the Microsoft Store")),
+        // No feed of its own: the button opens the releases page instead.
+        _ if !crate::update::UPDATES => (Some(tr("This edition doesn't update itself").to_string()), tr("See releases"), Hit::CheckUpdate),
         Status::Unknown => check(""),
         Status::Looking => check(tr("Looking…")),
         Status::Latest => check(tr("This is the newest")),
@@ -1118,6 +1266,13 @@ fn theme_name(name: &str) -> String {
         "sunset" => k!("Sunset"),
         "rose" => k!("Rose"),
         "violet" => k!("Violet"),
+        "midnight" => k!("Midnight"),
+        "ocean-blue" => k!("Ocean Blue"),
+        "emerald" => k!("Emerald"),
+        "lavender" => k!("Lavender"),
+        "crimson" => k!("Crimson"),
+        "frosted" => k!("Frosted Glass"),
+        "liquid" => k!("Liquid Glass"),
         _ => return capitalise(name),
     };
     tr(builtin).to_string()
@@ -1136,6 +1291,16 @@ fn read_config() -> Config {
 fn shell_open(path: &str) {
     unsafe {
         ShellExecuteW(None, w!("open"), &HSTRING::from(path), None, None, SW_SHOWNORMAL);
+    }
+}
+
+/// Asks the island for test popup `i` (`popups::Simulation`).
+fn simulate(i: usize) {
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW};
+    unsafe {
+        if let Ok(island) = FindWindowW(crate::window::overlay::CLASS_NAME, None) {
+            let _ = PostMessageW(Some(island), crate::events::WM_APP_SIMULATE, WPARAM(i), LPARAM(0));
+        }
     }
 }
 
@@ -1173,7 +1338,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H) };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, edit_said: None, ptr, size: (W, H) };
         v.clamp_scroll();
         v
     }
@@ -1190,7 +1355,15 @@ mod tests {
         let r = support_spot(H, n).expect("room at the first size");
         assert!(r.y >= NAV_TOP + n as f32 * NAV_STEP, "under the last page");
         assert!(r.y + r.h <= H, "inside the window");
-        assert_eq!(support_spot(NAV_TOP + n as f32 * NAV_STEP, n), None, "no room, no link");
+        assert_eq!(support_spot(MIN_H, n), None, "no room, no link");
+    }
+
+    #[test]
+    fn every_page_stays_in_reach_in_the_smallest_window() {
+        let n = pages().len();
+        let step = nav_step(MIN_H, n);
+        assert!(step < NAV_STEP, "closer together");
+        assert!(NAV_TOP + n as f32 * step <= MIN_H, "the last page is inside");
     }
 
     #[test]
@@ -1268,6 +1441,36 @@ mod tests {
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();
         crate::ui::painter::shot::take("settings-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut hits));
+    }
+
+    /// The pages of the Dynamic Island upgrade. The states shown are made up
+    /// for the picture (`diag` is set here), never read from this PC.
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn picture_settings_island() {
+        use crate::calls::{Caps, Provider, ProviderStatus};
+        crate::diag::set_access(crate::diag::Access::Allowed);
+        crate::diag::set_provider(Provider::Notified, ProviderStatus::Ready(Caps::DETECT.with(Caps::CALLER_INFO).with(Caps::OPEN_APP)));
+        crate::diag::set_provider(Provider::Lines, ProviderStatus::Unavailable("no phone line on this PC".into()));
+        crate::diag::set_bluetooth(true);
+        crate::diag::set_power(true);
+        for (title, name) in [
+            ("Notifications", "settings-notifications"),
+            ("Connections", "settings-connections"),
+            ("Calls", "settings-calls"),
+            ("Privacy", "settings-privacy"),
+            ("Diagnostics", "settings-diagnostics"),
+        ] {
+            drawn(name, &view(title, Pointer::default()));
+        }
+        let mut colours = view("Appearance", Pointer::default());
+        colours.scroll = PREVIEW_H + 120.0;
+        colours.clamp_scroll();
+        drawn("settings-colours", &colours);
+        let mut place = view("Appearance", Pointer::default());
+        place.scroll = f32::MAX;
+        place.clamp_scroll();
+        drawn("settings-place", &place);
     }
 
     #[test]

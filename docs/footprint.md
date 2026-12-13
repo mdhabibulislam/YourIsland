@@ -9,3 +9,5 @@ TM memory = private working set (what Task Manager shows). Private bytes = commi
 | T5 idle (poll 100ms, hooks) | 2026-12-06 15:33 | 60 | 29.4 | 29.4 | 53.1 | 0.015 |
 | T7 idle, music playing (slim) | 2026-12-06 15:53 | 30 | 37.6 | 38.3 | 63.9 | 0.008 |
 | T10 idle (notch shape, restyle) | 2026-12-06 16:23 | 20 | 42.8 | 43.2 | 71.1 | 0 |
+| Advanced Dynamic Island edition, first minute after start (settling; another PC, 8 logical CPUs) | 2026-12-13 16:20 | 60 | 41.9 | 53.4 | 56 | 0.443 |
+| Advanced Dynamic Island edition, collapsed idle, third minute (same PC) | 2026-12-13 16:20 | 60 | 27.1 | 45.7 | 64.2 | 0.003 |
