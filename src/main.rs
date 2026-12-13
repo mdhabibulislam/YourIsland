@@ -91,7 +91,7 @@ fn run() -> Result<()> {
     }
     let settings = args.iter().any(|a| a == "--settings");
     unsafe {
-        let mutex = CreateMutexW(None, true, w!("Local\\PixelPerch.Personal.SingleInstance"))?;
+        let mutex = CreateMutexW(None, true, w!("Local\\YourIsland.SingleInstance"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             if let Ok(existing) = FindWindowW(window::overlay::CLASS_NAME, None) {
                 let _ = PostMessageW(Some(existing), events::WM_APP_SHOW, WPARAM(settings as usize), LPARAM(0));

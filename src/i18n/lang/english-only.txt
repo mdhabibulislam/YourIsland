@@ -8,7 +8,7 @@ A kind level to unplug at
 Accent
 Accept and Decline appear only where Windows really carries them out.
 Accept, decline, mute and end from the island where Windows allows it
-After Windows lets them go; in memory only, gone when PixelPerch quits
+After Windows lets them go; in memory only, gone when YourIsland quits
 Allowed
 Answer
 Answering…
@@ -56,7 +56,7 @@ Delivery
 Diagnostics
 Diagnostics hold states, never what a notification or caller said.
 Disconnected
-Earlier, kept until PixelPerch quits
+Earlier, kept until YourIsland quits
 End call
 Ending…
 Everything here has been seen
@@ -92,7 +92,7 @@ None
 None yet.
 Not available: {}
 Not set up: open the Notifications tab and click Set up
-Nothing is counted or reported: PixelPerch has no telemetry.
+Nothing is counted or reported: YourIsland has no telemetry.
 Nothing matches
 Nothing unread
 Notification
@@ -116,7 +116,7 @@ Phone Link and call apps
 Phone Link has no public way for other apps to answer calls. Its calls show here
 Phone lines are not available
 Phone lines aren't running
-PixelPerch can't read notifications yet: with banners off they would go unseen.
+YourIsland can't read notifications yet: with banners off they would go unseen.
 Plug in now
 Plug in soon
 Plugged in or pulled out
@@ -186,7 +186,7 @@ Who is calling; answer on Phone Link's own notification
 Wi-Fi and internet
 Wi-Fi connected
 Wi-Fi disconnected
-Windows doesn't let PixelPerch use phone lines
+Windows doesn't let YourIsland use phone lines
 Windows has no way for an app to hide another app's banners.
 Windows only
 Windows phone line

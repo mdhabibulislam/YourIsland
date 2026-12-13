@@ -553,7 +553,7 @@ pub enum Delivery {
     #[default]
     Mirror,
     /// The island's popup; Windows' banners are off for the apps it shows
-    /// (by the person, or by PixelPerch when asked), never the centre's history.
+    /// (by the person, or by YourIsland when asked), never the centre's history.
     Island,
 }
 
@@ -772,7 +772,7 @@ impl QuickButton {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum StartLogo {
-    /// In the accent colour, like the rest of PixelPerch.
+    /// In the accent colour, like the rest of YourIsland.
     #[default]
     Accent,
     /// Windows' own blue.

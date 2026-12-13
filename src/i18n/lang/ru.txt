@@ -1,10 +1,10 @@
-# PixelPerch translations: Русский (Russian) (ru)
+# YourIsland translations: Русский (Russian) (ru)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate YourIsland, Windows, or names of other products.
 +{} background	+{} в фоне
 +{} more	еще +{}
 0 min	0 мин
@@ -326,12 +326,12 @@ On the island, 10 minutes before each one starts	На острове, за 10 м
 On the left, under “Settings for my calendars”, pick a calendar.	Слева в разделе «Настройки моих календарей» выберите календарь.
 One moment	Минутку
 Only icons on the buttons	Только значки на кнопках
-Only read: PixelPerch never changes your calendar.	Только чтение: PixelPerch никогда не изменяет ваш календарь.
+Only read: YourIsland never changes your calendar.	Только чтение: YourIsland никогда не изменяет ваш календарь.
 Only that screen's	Только этого экрана
 Open	Открыть
 Open Google Calendar's settings with the button below.	Откройте настройки Google Календаря кнопкой ниже.
 Open Outlook's shared calendar settings with the button below.	Откройте параметры общих календарей Outlook кнопкой ниже.
-Open PixelPerch when you sign in	Открывать PixelPerch при входе в систему
+Open YourIsland when you sign in	Открывать YourIsland при входе в систему
 Open Todoist's integration settings with the button below.	Откройте настройки интеграций Todoist кнопкой ниже.
 Open after hovering	Открывать после наведения
 Open config file	Открыть файл конфигурации
@@ -355,16 +355,16 @@ Photos	Фотографии
 Pick an area or a window, from any app	Выберите область или окно в любом приложении
 Pin to taskbar	Закрепить на панели задач
 Pinned items are always kept	Закрепленные элементы сохраняются всегда
-PixelPerch Settings	Параметры PixelPerch
-PixelPerch Setup	Установка PixelPerch
-PixelPerch is removed	PixelPerch удален
-PixelPerch is running	PixelPerch запущен
-PixelPerch is still in use: {}	PixelPerch все еще используется: {}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch все еще работает, и его не удалось закрыть: {}
-PixelPerch isn't in that folder any more	PixelPerch больше нет в этой папке
-PixelPerch needs Windows 11.	Для PixelPerch нужна Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	Элементы управления PixelPerch на острове или быстрые параметры Windows
-PixelPerch's own dock	Собственный док PixelPerch
+YourIsland Settings	Параметры YourIsland
+YourIsland Setup	Установка YourIsland
+YourIsland is removed	YourIsland удален
+YourIsland is running	YourIsland запущен
+YourIsland is still in use: {}	YourIsland все еще используется: {}
+YourIsland is still running and couldn't be closed: {}	YourIsland все еще работает, и его не удалось закрыть: {}
+YourIsland isn't in that folder any more	YourIsland больше нет в этой папке
+YourIsland needs Windows 11.	Для YourIsland нужна Windows 11.
+YourIsland's controls on the island, or Windows' quick settings	Элементы управления YourIsland на острове или быстрые параметры Windows
+YourIsland's own dock	Собственный док YourIsland
 Popup time	Время показа окон
 Popups	Всплывающие окна
 Power and battery	Питание и батарея
@@ -385,8 +385,8 @@ Recovery	Восстановление
 Reminder	Напоминание
 Remote Desktop	Удаленный рабочий стол
 Remove	Удалить
-Remove PixelPerch	Удалить PixelPerch
-Remove PixelPerch from this PC?	Удалить PixelPerch с этого компьютера?
+Remove YourIsland	Удалить YourIsland
+Remove YourIsland from this PC?	Удалить YourIsland с этого компьютера?
 Removing. Windows may ask for your permission…	Удаление. Windows может запросить разрешение…
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Наведите указатель на остров вверху экрана, чтобы открыть его. Он запускается вместе с Windows; это и все остальное настраивается в его параметрах.
 Restart	Перезапустить
@@ -496,7 +496,7 @@ This file can't be made into that format	Этот файл нельзя прео
 This file can't be read: {}	Не удается прочитать этот файл: {}
 This file couldn't be converted	Не удалось преобразовать этот файл
 This file isn't whole ({} names)	Файл поврежден (имен: {})
-This is PixelPerch {}	Это PixelPerch {}
+This is YourIsland {}	Это YourIsland {}
 This is the newest	Это последняя версия
 This needs Microsoft Office or LibreOffice	Для этого нужен Microsoft Office или LibreOffice
 Thunderstorm	Гроза
@@ -534,7 +534,7 @@ Update ready	Обновление готово
 Updated	Обновлено
 Updates	Обновления
 Updates come from the Microsoft Store	Обновления приходят из Microsoft Store
-Use PixelPerch's taskbar	Использовать панель задач PixelPerch
+Use YourIsland's taskbar	Использовать панель задач YourIsland
 VPN	VPN
 Version {}	Версия {}
 Violet	Фиалка
@@ -550,7 +550,7 @@ What the closed island shows	Что показывает закрытый ост
 What you copy, kept for later	Скопированное, сохраненное на потом
 Whatever you start shows up here	Здесь появится все, что вы запустите
 When nothing is playing	Когда ничего не играет
-Where PixelPerch goes	Куда установить PixelPerch
+Where YourIsland goes	Куда установить YourIsland
 Where things are kept, and the version	Где хранятся данные, и версия
 Which monitor shows the island	На каком мониторе показывать остров
 Which tabs the open island has, and their keys	Какие вкладки есть у открытого острова и их клавиши
@@ -562,7 +562,7 @@ Windows	Windows
 Windows Security	Безопасность Windows
 Windows Update	Центр обновления Windows
 Windows asks for your permission once	Windows запросит разрешение один раз
-Windows asks once; PixelPerch then restarts	Windows спросит один раз, затем PixelPerch перезапустится
+Windows asks once; YourIsland then restarts	Windows спросит один раз, затем YourIsland перезапустится
 Windows behind don't show through; music colours still do	Окна позади не просвечивают, а цвета музыки — да
 Windows can't read that picture	Windows не удается прочитать это изображение
 Windows couldn't join {}	Windows не удалось подключиться к {}

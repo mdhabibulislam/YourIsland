@@ -84,7 +84,7 @@ fn refused(e: &windows::core::Error) -> String {
     const CLASS_NOT_REGISTERED: i32 = 0x8004_0154_u32 as i32;
     const NOT_SUPPORTED: i32 = 0x8007_0032_u32 as i32;
     match e.code().0 {
-        E_ACCESSDENIED => tr("Windows doesn't let PixelPerch use phone lines").to_string(),
+        E_ACCESSDENIED => tr("Windows doesn't let YourIsland use phone lines").to_string(),
         CLASS_NOT_REGISTERED | NOT_SUPPORTED => tr("This PC has no phone line service").to_string(),
         _ => format!("{} ({:#010X})", tr("Phone lines are not available"), e.code().0),
     }

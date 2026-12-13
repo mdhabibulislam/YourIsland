@@ -176,7 +176,7 @@ impl Drop for NetWatch {
 
 // ---------------------------------------------------------- screenshots
 
-/// Whether a file is one of PixelPerch's own screenshots, which say so
+/// Whether a file is one of YourIsland's own screenshots, which say so
 /// themselves ("Screenshot 2026-12-07 at 03.45.12.png").
 pub fn is_own_shot(name: &str) -> bool {
     let Some(rest) = name.strip_prefix("Screenshot ") else { return false };

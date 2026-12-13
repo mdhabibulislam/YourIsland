@@ -20,7 +20,7 @@ Activation
 Add a reminder, e.g. Meeting 15:30
 Add a time, like 6pm or tomorrow
 Add your own
-After Windows lets them go; in memory only, gone when PixelPerch quits
+After Windows lets them go; in memory only, gone when YourIsland quits
 Airplane mode
 All
 All apps
@@ -184,7 +184,7 @@ Drop files here
 Drop pictures, videos or documents here
 Duplicate
 Dynamic Island and dock
-Earlier, kept until PixelPerch quits
+Earlier, kept until YourIsland quits
 Emerald
 Empty pill
 End
@@ -424,7 +424,7 @@ Notes
 Nothing came out of that file
 Nothing copied yet
 Nothing counted here yet
-Nothing is counted or reported: PixelPerch has no telemetry.
+Nothing is counted or reported: YourIsland has no telemetry.
 Nothing matches
 Nothing on this day
 Nothing playing
@@ -461,16 +461,16 @@ On the left, under “Settings for my calendars”, pick a calendar.
 On this PC
 One moment
 Only icons on the buttons
-Only read: PixelPerch never changes your calendar.
+Only read: YourIsland never changes your calendar.
 Only that screen's
 Opacity
 Open
 Open Google Calendar's settings with the button below.
 Open Outlook's shared calendar settings with the button below.
 Open Phone Link
-Open PixelPerch when you sign in
 Open Todoist's integration settings with the button below.
 Open Windows notification settings
+Open YourIsland when you sign in
 Open after hovering
 Open app
 Open config file
@@ -503,17 +503,6 @@ Photos
 Pick an area or a window, from any app
 Pin to taskbar
 Pinned items are always kept
-PixelPerch Settings
-PixelPerch Setup
-PixelPerch can't read notifications yet: with banners off they would go unseen.
-PixelPerch is removed
-PixelPerch is running
-PixelPerch is still in use: {}
-PixelPerch is still running and couldn't be closed: {}
-PixelPerch isn't in that folder any more
-PixelPerch needs Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings
-PixelPerch's own dock
 Player to follow
 Plug in now
 Plug in soon
@@ -548,8 +537,8 @@ Recovery
 Reminder
 Remote Desktop
 Remove
-Remove PixelPerch
-Remove PixelPerch from this PC?
+Remove YourIsland
+Remove YourIsland from this PC?
 Removing. Windows may ask for your permission…
 Rename to the copied name
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
@@ -707,7 +696,7 @@ This file can't be made into that format
 This file can't be read: {}
 This file couldn't be converted
 This file isn't whole ({} names)
-This is PixelPerch {}
+This is YourIsland {}
 This is how a notification looks on the island
 This is the newest
 This needs Microsoft Office or LibreOffice
@@ -757,7 +746,7 @@ Update ready
 Updated
 Updates
 Updates come from the Microsoft Store
-Use PixelPerch's taskbar
+Use YourIsland's taskbar
 VPN
 Version {}
 Violet
@@ -782,7 +771,7 @@ Whatever you start shows up here
 When it sits left or right
 When nothing is playing
 When several apps have music, the island shows this one
-Where PixelPerch goes
+Where YourIsland goes
 Where along the top edge the island sits
 Where they pop up
 Where things are kept, and the version
@@ -802,7 +791,7 @@ Windows
 Windows Security
 Windows Update
 Windows asks for your permission once
-Windows asks once; PixelPerch then restarts
+Windows asks once; YourIsland then restarts
 Windows behind don't show through; music colours still do
 Windows blue
 Windows can't read that picture
@@ -814,7 +803,7 @@ Windows didn't change the mobile hotspot
 Windows didn't take the certificate
 Windows didn't take the picture
 Windows didn't turn {} on
-Windows doesn't let PixelPerch use phone lines
+Windows doesn't let YourIsland use phone lines
 Windows go under the dock
 Windows has no support for this file's format
 Windows has no way for an app to hide another app's banners.
@@ -847,6 +836,17 @@ You're all caught up
 Your calendars
 Your info
 Your {} minute timer
+YourIsland Settings
+YourIsland Setup
+YourIsland can't read notifications yet: with banners off they would go unseen.
+YourIsland is removed
+YourIsland is running
+YourIsland is still in use: {}
+YourIsland is still running and couldn't be closed: {}
+YourIsland isn't in that folder any more
+YourIsland needs Windows 11.
+YourIsland's controls on the island, or Windows' quick settings
+YourIsland's own dock
 Yours
 admin
 min

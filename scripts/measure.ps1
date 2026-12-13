@@ -1,4 +1,4 @@
-# Measures PixelPerch's memory and CPU over a period and appends a row to docs/footprint.md.
+# Measures YourIsland's memory and CPU over a period and appends a row to docs/footprint.md.
 #   powershell -File scripts/measure.ps1 -Seconds 60 -Label "collapsed idle"
 #
 # "TM memory" is private working set: the number Windows Task Manager shows in

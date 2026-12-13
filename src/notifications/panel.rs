@@ -212,7 +212,7 @@ impl NotifPanel {
         for i in items {
             self.store.upsert(i.clone());
         }
-        // What was there before PixelPerch started isn't news.
+        // What was there before YourIsland started isn't news.
         if !self.primed {
             self.read.extend(ids.iter().copied());
         }
@@ -389,7 +389,7 @@ impl NotifPanel {
         let now = listed(&self.store.items, &self.read, self.show, &self.search.text, &first);
         let earlier = listed(&self.earlier, &self.read, self.show, &self.search.text, &|_: &NotifItem| false);
         let kept: Vec<&NotifItem> = earlier.into_iter().flat_map(|(_, v)| v).collect();
-        let earlier = if kept.is_empty() { Vec::new() } else { vec![(tr("Earlier, kept until PixelPerch quits").to_string(), kept)] };
+        let earlier = if kept.is_empty() { Vec::new() } else { vec![(tr("Earlier, kept until YourIsland quits").to_string(), kept)] };
         (now, earlier)
     }
 
@@ -422,7 +422,7 @@ impl Panel for NotifPanel {
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         match self.access {
             Access::NoIdentity => {
-                self.draw_message(p, RectF { h: area.h - 40.0, ..area }, tr("Notifications need your permission"), tr("Windows asks once; PixelPerch then restarts"));
+                self.draw_message(p, RectF { h: area.h - 40.0, ..area }, tr("Notifications need your permission"), tr("Windows asks once; YourIsland then restarts"));
                 let accent = p.theme.accent;
                 let ink = Rgba(0x10, 0x10, 0x12, 0xFF);
                 let st = TextStyle { size: 12.5, weight: 700, color: ink, align: Align::Center, ..TextStyle::default() };

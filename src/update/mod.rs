@@ -24,7 +24,7 @@ pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
 /// Where people can support the project with a coffee or a monthly amount.
 pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
 /// Where the newest release keeps its files. This edition is a fork of
-/// PixelPerch: the original project's releases are signed with the key this
+/// YourIsland: the original project's releases are signed with the key this
 /// build trusts, and installing one would replace this edition with the
 /// original. So it never looks there by itself, only at a feed of its own,
 /// set while building (`PIXELPERCH_FEED`, with that edition's own key in
@@ -37,7 +37,7 @@ pub const EDITION_PAGE: &str = match option_env!("PIXELPERCH_PAGE") {
     Some(p) => p,
     None => PAGE,
 };
-const SETUP: &str = "PixelPerch-Setup.exe";
+const SETUP: &str = "YourIsland-Setup.exe";
 const EVERY: Duration = Duration::from_secs(10 * 60);
 /// After signing in, the network takes a moment.
 const FIRST: Duration = Duration::from_secs(20);

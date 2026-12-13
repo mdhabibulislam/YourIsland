@@ -1,49 +1,52 @@
 <div align="center">
 
-<img src="package/content/Assets/logo.png" width="88" alt="PixelPerch's logo">
+<img src="package/content/Assets/logo.png" width="88" alt="YourIsland's logo">
 
-# PixelPerch
+# YourIsland
 
-**A Dynamic Island and a glass dock for Windows 11. One small file, written in Rust.**
+**A Dynamic Island for Windows 11: notifications, calls, battery and devices at the top of your screen. One small program, written in Rust.**
 
-[![Latest release](https://img.shields.io/github/v/release/Rover1218/PixelPerch)](https://github.com/Rover1218/PixelPerch/releases/latest)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
+![Rust](https://img.shields.io/badge/written%20in-Rust-B7410E)
+![No telemetry](https://img.shields.io/badge/telemetry-none-2EA44F)
 
-<a href="https://apps.microsoft.com/detail/9P2959VB9726"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="220" alt="Get it from Microsoft"></a>
+### [⬇ Download the latest release](../../releases/latest)
 
-### [⬇ Download PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
-
-![The island opens with music, a reminder is typed, a file is dropped on the shelf, and the pointer goes along the dock](docs/pictures/film.webp)
+<img src="docs/pictures/popup-call.png" width="640" alt="An incoming call on the island, labelled as a simulation">
 
 </div>
 
-PixelPerch sits at the top of your screen as a small pill with the time. Point
-at it and it opens: music, search, clipboard history, notes, reminders, quick
-settings and more. If you like, it also replaces the taskbar with a glass dock.
+YourIsland sits at the top of your screen as a small pill with the time. When
+something happens it grows into a card: a notification, a call, the charger,
+a Bluetooth device. Point at it and it opens: notifications, music, search,
+clipboard history, notes, reminders, quick settings and more. If you like, it
+also replaces the taskbar with a glass dock.
 
-- **Light.** The download is about 2 MB. It usually takes 15 to 40 MB of memory
-  and next to no processor time.
-- **Private.** No account and no tracking. What it keeps stays in one folder on
-  your PC.
+YourIsland is built on [PixelPerch](https://github.com/Rover1218/PixelPerch) by
+Rover1218, under the MIT licence. It adds the **Advanced Dynamic Island**
+features below.
+
+- **Light.** One program of about 5 MB. Idle, it used 27 MB of memory and
+  0.003 % of the processor in [our measurement](docs/footprint.md).
+- **Private.** No account and no tracking. Notifications, callers and device
+  names never leave your PC.
+- **Honest.** Buttons appear only where Windows really carries them out. Test
+  popups say *Simulation*.
 - **Out of the way.** It hides for games and fullscreen videos, and shrinks to
   a thin line over maximised windows.
 
-![The closed island](docs/pictures/closed.png)
+| | |
+|---|---|
+| **Notifications your way**: Windows only, Mirror or Island only, with Unread, search, priority apps and history.<br>![The notification centre](docs/pictures/notifications-centre.png) | **Make it yours**: a colour editor with 10 new presets, gradient, border, opacity and position.<br>![Colours in Settings](docs/pictures/settings-colours.png) |
+| **Charger and battery**: plugged in, full, 80 %, low, critical, battery saver.<br>![Charging](docs/pictures/popup-charger.png) | **Devices**: Bluetooth, USB, Wi-Fi, screens and sound output.<br>![A Bluetooth device](docs/pictures/popup-bluetooth.png) |
+| **Calls**: incoming, active and missed, from Windows phone lines, Phone Link and chat apps.<br>![Calls in Settings](docs/pictures/settings-calls.png) | **Diagnostics**: what works on this PC, and test popups.<br>![Diagnostics](docs/pictures/settings-diagnostics.png) |
 
-## Advanced Dynamic Island edition
+Read [everything it adds, and where Windows sets the limits](docs/advanced-dynamic-island.md).
 
-This copy is the **Advanced Dynamic Island** edition of PixelPerch. On top of
-everything below, it adds:
+*The pictures are drawn by the app itself with made-up content.*
 
-- **Notifications your way**: Windows only, Mirror, or Island only, with an
-  Unread filter, search, priority apps and history kept in memory.
-- **Call cards** that offer only what Windows really allows, and never pretend.
-- **Charger, battery, Bluetooth, USB, Wi-Fi, screens and sound output** popups.
-- **A colour editor** with presets, gradients, borders, opacity and position.
-- **Diagnostics**, with test popups labelled as simulations.
-
-Read [what it adds, and where Windows sets the limits](docs/advanced-dynamic-island.md).
+![The island opens with music, a reminder is typed, a file is dropped on the shelf, and the pointer goes along the dock](docs/pictures/film.webp)
 
 ## Contents
 
@@ -54,19 +57,14 @@ Read [what it adds, and where Windows sets the limits](docs/advanced-dynamic-isl
 
 ## Install
 
-You need Windows 11. There are two ways, and both are free. Pick one, not both:
-only one copy runs at a time, and each has its own settings.
-
-### From the Microsoft Store
-
-Open [PixelPerch in the Microsoft Store](https://apps.microsoft.com/detail/9P2959VB9726)
-and click **Get** or **Install**. Windows shows no warning, and the Store keeps
-it up to date.
+You need Windows 11. YourIsland is free. Run either YourIsland or the original
+PixelPerch, not both: they would both take the volume keys and the same
+notification permission.
 
 ### With the setup file
 
 1. Download
-   [PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
+   [YourIsland-Setup.exe](../../releases/latest)
    and open it.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
@@ -75,7 +73,7 @@ it up to date.
    the island. With **No**, everything else still works, and you can allow it
    later in the Notifications tab.
 
-That's all. PixelPerch starts right away, and again each time you sign in. You
+That's all. YourIsland starts right away, and again each time you sign in. You
 can switch that off in Settings.
 
 <img src="docs/pictures/setup.png" width="520" alt="The setup window">
@@ -85,10 +83,14 @@ can switch that off in Settings.
 
 Windows lets an app read notifications only if the app belongs to a *package*,
 and takes a package only if it trusts the certificate that signed it.
-PixelPerch carries a tiny package with its own certificate. Adding the
+YourIsland carries a tiny package with its own certificate. Adding the
 certificate to this PC's "Trusted People" needs an administrator's Yes. The key
 behind the certificate signed this one package and was then destroyed, so
 nothing else can be signed with it. Uninstalling takes both away again.
+
+That package was made for PixelPerch, the project YourIsland is built on, so
+Windows' notification settings list the app as **PixelPerch**. Renaming it
+would need a new certificate and one more administrator question for everyone.
 
 </details>
 
@@ -97,7 +99,7 @@ altogether, as it does with most small unsigned apps.
 
 ## The island
 
-Point at the pill to open it. Right-click PixelPerch's icon near the clock for
+Point at the pill to open it. Right-click YourIsland's icon near the clock for
 Settings. Every tab can be switched on or off there.
 
 | | |
@@ -108,7 +110,7 @@ Settings. Every tab can be switched on or off there.
 | **Widgets**: weather, your drives and a timer.<br>![Widgets](docs/pictures/widgets.png) | **Wallpapers**: sections such as Calm, Nature and Space, cut to your screen. "Daily" brings a new one every day.<br>![Wallpapers](docs/pictures/wallpapers.png) |
 | **Tools**: screenshots, and files into other formats.<br>![Tools](docs/pictures/tools.png) | **Task Manager**: what your PC is doing, and an ✕ to end an app.<br>![Task Manager](docs/pictures/taskmgr.png) |
 | **Screen time**: how long you used each app, today and in the last 7 days.<br>![Screen time](docs/pictures/screentime.png) | **Clipboard**: what you copied, to paste, pin, search or drag out.<br>![Clipboard](docs/pictures/clipboard.png) |
-| **Notifications**: the same ones as in Windows' notification centre.<br>![Notifications](docs/pictures/notifications.png) | **Quick Controls**: volume, brightness, Wi-Fi, Bluetooth, night light and more.<br>![Quick Controls](docs/pictures/controls.png) |
+| **Notifications**: the same ones as in Windows' notification centre, with Unread, search and priority apps.<br>![Notifications](docs/pictures/notifications.png) | **Quick Controls**: volume, brightness, Wi-Fi, Bluetooth, night light and more.<br>![Quick Controls](docs/pictures/controls.png) |
 
 **Popups**: volume, brightness, microphone, Caps Lock, Bluetooth devices,
 reminders and new notifications show in the island for a moment.
@@ -151,8 +153,8 @@ the PC was off, you see it at the next start.
 The Calendar tab can show the events of Google Calendar, Outlook or Todoist
 too, each calendar with a colour of its own. In **Settings, Calendar**, pick
 where your calendar is, follow the three steps to copy its secret link, and
-press **Paste link**: PixelPerch checks it at once and says how many events it
-found. There is no sign-in, and PixelPerch only reads the calendar, every half
+press **Paste link**: YourIsland checks it at once and says how many events it
+found. There is no sign-in, and YourIsland only reads the calendar, every half
 hour. Ten minutes before an event, the island says so; that can be switched
 off on the same page.
 
@@ -209,11 +211,11 @@ Windows' taskbar:
 - hidden while a window is maximised, always, or never
 
 Drag apps to reorder them. Drop a file on an app to open it there. To get
-Windows' own taskbar back, right-click the dock or PixelPerch's tray icon.
+Windows' own taskbar back, right-click the dock or YourIsland's tray icon.
 Right-clicking the dock also gives Settings, Pause notch, Restart and Quit,
 so the tray icon can be switched off in **Settings, General** while the dock
 is on; with the dock off the icon stays, since it is then the way to Settings
-and Quit. If PixelPerch
+and Quit. If YourIsland
 ever stops unexpectedly, Windows' taskbar comes back by itself.
 
 ## File preview
@@ -223,25 +225,18 @@ go on to the next file; Space or Esc closes it.
 
 ## Updates
 
-**From the Microsoft Store:** the Store updates it.
-
-**This edition** doesn't install the original project's updates. It updates
-only from a feed of its own; without one, **Settings, Data & about** links to
-its releases.
-
-**With the setup file:** PixelPerch looks for a new version here on GitHub
-every ten minutes. When there is one, an **Update** button shows in the island.
-One click puts it in place, and your settings stay. Nothing is installed without that click, and only
-updates signed with this project's own key are accepted.
-
-To look right now: **Settings, Data & about**. To switch it off: **Settings,
-General**.
+YourIsland never installs the original PixelPerch's updates. It can update
+itself only when it was built with an update feed of its own: then it looks
+every ten minutes, an **Update** button shows in the island when there is one,
+and nothing is installed without that click. Only updates signed with its own
+key are accepted. Without a feed, **Settings, Data & about** has a **See
+releases** button: download the new setup there and run it over the old one.
+Your settings stay.
 
 ## Uninstall
 
-**Windows Settings, Apps, Installed apps, PixelPerch, Uninstall.** You can keep
-your settings and history, or delete them too. The copy from the Store always
-takes them with it, screenshots too, so copy the ones you want to keep first.
+**Windows Settings, Apps, Installed apps, YourIsland, Uninstall.** You can keep
+your settings and history, or delete them too.
 
 ## What goes online
 
@@ -250,7 +245,7 @@ files is sent.
 
 | Service | When | What it gets |
 |---|---|---|
-| GitHub | only with the setup file's copy: every ten minutes, with "Look for updates" on (this edition: only when it was built with a feed of its own) | a request for the newest version |
+| Your build's update feed | only in a build with an update feed of its own: every ten minutes, with "Look for updates" on | a request for the newest version |
 | Open-Meteo | in the Widgets tab, once you typed a place | that place |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
@@ -263,8 +258,8 @@ As with any website, these services see your internet address. The whole
 ## Your data
 
 Everything is in the `data` folder next to `pixelperch.exe`. Unless you chose
-another folder, that is `%LOCALAPPDATA%\Programs\PixelPerch\data`. The copy from
-the Store has a folder of its own, which **Settings, Data & about** opens.
+another folder, that is `%LOCALAPPDATA%\Programs\YourIsland\data`. **Settings, Data & about**
+opens it.
 
 | What | Where |
 |---|---|
@@ -280,9 +275,7 @@ the Store has a folder of its own, which **Settings, Data & about** opens.
 | How long each app was in front and in the background, for at most 14 days | `screentime.json` |
 
 Copies from password managers are encrypted, so only your Windows account can
-read them. You can also leave them out, in Settings. The copy from the Store
-leaves them out at first, and encrypts everything in this table except settings
-and pictures.
+read them. You can also leave them out, in Settings.
 
 **Screen time** never leaves your PC. It counts only names of apps and minutes,
 not what you do in them. "Background" is how long an app ran behind another one,
@@ -300,27 +293,30 @@ banners off per app in Windows, and the island shows them instead.
 media controls. Browsers, Spotify and most players do.
 
 **Something is wrong.**
-[Open an issue](https://github.com/Rover1218/PixelPerch/issues) and say what
+[Open an issue](../../issues) and say what
 you did, what happened, and your Windows version.
 
 ## Build it yourself
 
 You need [Rust](https://rustup.rs) with the Visual Studio C++ build tools.
 
+Clone this repository (the green **Code** button above gives its address), then
+in its folder:
+
 ```powershell
-git clone https://github.com/Rover1218/PixelPerch
-cd PixelPerch
 cargo test
 cargo build --release
 ```
 
-`target\release\pixelperch.exe` is the app. Renamed to `PixelPerch-Setup.exe`
+`target\release\pixelperch.exe` is the app. Renamed to `YourIsland-Setup.exe`
 it is the setup. How the code is put together and how releases are made is in
 [CLAUDE.md](CLAUDE.md), for people as well as for coding agents.
 
 ## Licence
 
-[MIT](LICENSE). The logos in `res/brands` belong to their owners and are only
+[MIT](LICENSE). YourIsland is built on
+[PixelPerch](https://github.com/Rover1218/PixelPerch), copyright Rover1218, also
+MIT; that copyright notice is kept in [LICENSE](LICENSE). The logos in `res/brands` belong to their owners and are only
 used to point to their services; see
-[res/brands/LICENSE.txt](res/brands/LICENSE.txt). PixelPerch has nothing to do
+[res/brands/LICENSE.txt](res/brands/LICENSE.txt). YourIsland has nothing to do
 with Microsoft, Apple or any of the services it links to.

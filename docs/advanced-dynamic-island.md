@@ -1,8 +1,8 @@
-# Advanced Dynamic Island edition
+# YourIsland: the Advanced Dynamic Island features
 
-This edition builds on [PixelPerch](https://github.com/Rover1218/PixelPerch) by
-Rover1218 (MIT). Everything PixelPerch does still works. This page covers what
-the edition adds, how to use it, and where Windows sets the limits.
+YourIsland builds on [PixelPerch](https://github.com/Rover1218/PixelPerch) by
+Rover1218 (MIT). Everything PixelPerch does still works in YourIsland. This page covers what
+YourIsland adds, how to use it, and where Windows sets the limits.
 
 *Every picture here was drawn by the app itself, with made-up content.*
 
@@ -20,7 +20,7 @@ the edition adds, how to use it, and where Windows sets the limits.
 
 ## Notifications
 
-PixelPerch reads notifications through Windows' `UserNotificationListener`.
+YourIsland reads notifications through Windows' `UserNotificationListener`.
 For that, Windows needs the app to have a package identity: the setup installs
 a small signed package for it and asks once. **Settings › Notifications** shows
 whether access is working.
@@ -33,13 +33,13 @@ whether access is working.
 | **Mirror** (default) | The island pops up for every app whose banners Windows shows, and Windows shows them too. |
 | **Island only** | The island also pops up for apps whose banners you turned off in Windows. Windows then shows nothing for them, and the island does. |
 
-**Island only is set up by you, not by PixelPerch.** Windows has no API that
-lets one app hide another app's banners before they appear. So PixelPerch
+**Island only is set up by you, not by YourIsland.** Windows has no API that
+lets one app hide another app's banners before they appear. So YourIsland
 never changes Windows' settings and never deletes notifications to hide them.
 Instead, Settings opens Windows' notification page, where you turn banners off
 per app (System › Notifications › the app › *Show notification banners*).
 
-The fail-safe: while PixelPerch can't read notifications (no access, or the
+The fail-safe: while YourIsland can't read notifications (no access, or the
 listener stopped), Settings shows an amber warning, because apps whose banners
 you turned off would then be silent. **Restore Windows notifications** sets the
 mode back to Mirror and opens Windows' page, so you can turn banners on again.
@@ -62,7 +62,7 @@ muting, and security and emergency alerts have no mute button.
 - **✕ beside an app's name** clears all of that app's notifications; ✕ on one
   clears just that one; **Clear all** asks once more.
 - **History**: what Windows drops by itself is kept in memory, up to the number
-  set in Settings › Privacy. It is gone when PixelPerch quits; nothing is
+  set in Settings › Privacy. It is gone when YourIsland quits; nothing is
   written to disk.
 - The same message twice from the same app is listed once.
 
@@ -105,7 +105,7 @@ made-up wattage or temperature. A PC without a battery gets none of these.
 | Wi-Fi joined or left, internet lost or back | `NetworkInformation.NetworkStatusChanged`, settled for 3 s | Connections |
 | Screen connected or disconnected | `WM_DISPLAYCHANGE` | Connections |
 | Sound output changed (headphones, speakers) | the default audio device | Connections |
-| Screenshot saved | the Screenshots folder (`ReadDirectoryChangesW`), not PixelPerch's own shots | Popups |
+| Screenshot saved | the Screenshots folder (`ReadDirectoryChangesW`), not YourIsland's own shots | Popups |
 | Volume, brightness, microphone, Caps Lock | as before | Popups |
 
 Network names are shown on the island and never logged.
@@ -215,4 +215,4 @@ the island, so a shadow would be clipped.
 
 ## Licence
 
-MIT, as PixelPerch. The original copyright notice is kept in [LICENSE](../LICENSE).
+MIT, like PixelPerch. Its copyright notice is kept in [LICENSE](../LICENSE).

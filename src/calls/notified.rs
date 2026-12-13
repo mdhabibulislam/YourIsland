@@ -5,7 +5,7 @@
 //! - Windows lets another app read a notification's text, never press its
 //!   buttons, and Phone Link has no public way to answer. So these cards
 //!   show who calls and open the app; Accept and Decline stay on the app's
-//!   own notification. PixelPerch never turns banners off itself, so that
+//!   own notification. YourIsland never turns banners off itself, so that
 //!   notification shows unless the person turned Phone Link's banners off.
 //! - The text tells a call from a message. Words differ by language and app
 //!   version; the list below covers the common ones, and anything it misses

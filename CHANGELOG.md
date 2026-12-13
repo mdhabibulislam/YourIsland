@@ -1,8 +1,8 @@
 # Changelog
 
-## Advanced Dynamic Island edition, unreleased
+## YourIsland (Advanced Dynamic Island edition), unreleased
 
-Based on PixelPerch 1.2.8 by Rover1218 (MIT). Everything from PixelPerch stays.
+Based on PixelPerch 1.2.8 by Rover1218 (MIT), renamed YourIsland. Everything from PixelPerch stays.
 The details are in [docs/advanced-dynamic-island.md](docs/advanced-dynamic-island.md).
 
 ### Added
@@ -35,6 +35,11 @@ The details are in [docs/advanced-dynamic-island.md](docs/advanced-dynamic-islan
 
 ### Changed
 
+- **Renamed to YourIsland**, with its own window classes, single-instance
+  lock, install folder, Start menu entry and uninstall entry, so it doesn't
+  touch an installed PixelPerch. The exe stays `pixelperch.exe` and Windows'
+  notification settings still say "PixelPerch": the signed package that gives
+  notification access names them, and renaming it needs a new certificate.
 - This edition doesn't install the original project's releases. It updates only
   from a feed of its own, set while building; without one, Settings links to the
   releases page.

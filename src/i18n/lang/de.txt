@@ -1,10 +1,10 @@
-# PixelPerch translations: Deutsch (German) (de)
+# YourIsland translations: Deutsch (German) (de)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate YourIsland, Windows, or names of other products.
 +{} background	+{} im Hintergrund
 +{} more	+{} weitere
 0 min	0 Min.
@@ -326,12 +326,12 @@ On the island, 10 minutes before each one starts	In der Insel, 10 Minuten vor Be
 On the left, under “Settings for my calendars”, pick a calendar.	Wählen Sie links unter „Einstellungen für meine Kalender“ einen Kalender aus.
 One moment	Einen Moment
 Only icons on the buttons	Nur Symbole auf den Schaltflächen
-Only read: PixelPerch never changes your calendar.	Nur lesend: PixelPerch ändert Ihren Kalender nie.
+Only read: YourIsland never changes your calendar.	Nur lesend: YourIsland ändert Ihren Kalender nie.
 Only that screen's	Nur die dieses Bildschirms
 Open	Öffnen
 Open Google Calendar's settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen von Google Kalender.
 Open Outlook's shared calendar settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen für freigegebene Kalender in Outlook.
-Open PixelPerch when you sign in	PixelPerch bei der Anmeldung öffnen
+Open YourIsland when you sign in	YourIsland bei der Anmeldung öffnen
 Open Todoist's integration settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Integrationseinstellungen von Todoist.
 Open after hovering	Öffnungsverzögerung
 Open config file	Konfigurationsdatei öffnen
@@ -355,16 +355,16 @@ Photos	Fotos
 Pick an area or a window, from any app	Bereich oder Fenster wählen, aus jeder App
 Pin to taskbar	An Taskleiste anheften
 Pinned items are always kept	Angeheftete Elemente bleiben immer erhalten
-PixelPerch Settings	PixelPerch-Einstellungen
-PixelPerch Setup	PixelPerch-Setup
-PixelPerch is removed	PixelPerch wurde entfernt
-PixelPerch is running	PixelPerch wird ausgeführt
-PixelPerch is still in use: {}	PixelPerch wird noch verwendet: {}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch läuft noch und konnte nicht geschlossen werden: {}
-PixelPerch isn't in that folder any more	PixelPerch ist nicht mehr in diesem Ordner
-PixelPerch needs Windows 11.	PixelPerch erfordert Windows 11.
-PixelPerch's controls on the island, or Windows' quick settings	PixelPerch-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
-PixelPerch's own dock	Das eigene Dock von PixelPerch
+YourIsland Settings	YourIsland-Einstellungen
+YourIsland Setup	YourIsland-Setup
+YourIsland is removed	YourIsland wurde entfernt
+YourIsland is running	YourIsland wird ausgeführt
+YourIsland is still in use: {}	YourIsland wird noch verwendet: {}
+YourIsland is still running and couldn't be closed: {}	YourIsland läuft noch und konnte nicht geschlossen werden: {}
+YourIsland isn't in that folder any more	YourIsland ist nicht mehr in diesem Ordner
+YourIsland needs Windows 11.	YourIsland erfordert Windows 11.
+YourIsland's controls on the island, or Windows' quick settings	YourIsland-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
+YourIsland's own dock	Das eigene Dock von YourIsland
 Popup time	Popup-Dauer
 Popups	Popups
 Power and battery	Netzbetrieb und Akku
@@ -385,10 +385,10 @@ Recovery	Wiederherstellung
 Reminder	Erinnerung
 Remote Desktop	Remotedesktop
 Remove	Entfernen
-Remove PixelPerch	PixelPerch entfernen
-Remove PixelPerch from this PC?	PixelPerch von diesem PC entfernen?
+Remove YourIsland	YourIsland entfernen
+Remove YourIsland from this PC?	YourIsland von diesem PC entfernen?
 Removing. Windows may ask for your permission…	Wird entfernt. Windows fragt evtl. nach Ihrer Erlaubnis…
-Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Halten Sie den Zeiger auf die Insel oben am Bildschirm, um sie zu öffnen. PixelPerch startet mit Windows; das und alles andere finden Sie in den Einstellungen.
+Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Halten Sie den Zeiger auf die Insel oben am Bildschirm, um sie zu öffnen. YourIsland startet mit Windows; das und alles andere finden Sie in den Einstellungen.
 Restart	Neu starten
 Right	Rechts
 Rose	Rosé
@@ -496,7 +496,7 @@ This file can't be made into that format	Diese Datei kann nicht in dieses Format
 This file can't be read: {}	Diese Datei kann nicht gelesen werden: {}
 This file couldn't be converted	Diese Datei konnte nicht konvertiert werden
 This file isn't whole ({} names)	Diese Datei ist unvollständig ({} Namen)
-This is PixelPerch {}	Das ist PixelPerch {}
+This is YourIsland {}	Das ist YourIsland {}
 This is the newest	Das ist die neueste Version
 This needs Microsoft Office or LibreOffice	Dafür ist Microsoft Office oder LibreOffice nötig
 Thunderstorm	Gewitter
@@ -534,7 +534,7 @@ Update ready	Update bereit
 Updated	Aktualisiert
 Updates	Updates
 Updates come from the Microsoft Store	Updates kommen aus dem Microsoft Store
-Use PixelPerch's taskbar	Taskleiste von PixelPerch verwenden
+Use YourIsland's taskbar	Taskleiste von YourIsland verwenden
 VPN	VPN
 Version {}	Version {}
 Violet	Violett
@@ -550,7 +550,7 @@ What the closed island shows	Was die geschlossene Insel zeigt
 What you copy, kept for later	Was Sie kopieren, für später aufbewahrt
 Whatever you start shows up here	Alles, was Sie starten, erscheint hier
 When nothing is playing	Wenn nichts läuft
-Where PixelPerch goes	Installationsordner für PixelPerch
+Where YourIsland goes	Installationsordner für YourIsland
 Where things are kept, and the version	Speicherort und Version
 Which monitor shows the island	Welcher Bildschirm die Insel zeigt
 Which tabs the open island has, and their keys	Tabs der geöffneten Insel und ihre Tasten
@@ -562,7 +562,7 @@ Windows	Windows
 Windows Security	Windows-Sicherheit
 Windows Update	Windows Update
 Windows asks for your permission once	Windows fragt einmal nach Ihrer Erlaubnis
-Windows asks once; PixelPerch then restarts	Windows fragt einmal; dann startet PixelPerch neu
+Windows asks once; YourIsland then restarts	Windows fragt einmal; dann startet YourIsland neu
 Windows behind don't show through; music colours still do	Fenster dahinter scheinen nicht durch, Musikfarben schon
 Windows can't read that picture	Windows kann dieses Bild nicht lesen
 Windows couldn't join {}	Windows konnte keine Verbindung mit {} herstellen

@@ -1,4 +1,8 @@
-# PixelPerch: notes for coding agents and contributors
+# YourIsland: notes for coding agents and contributors
+
+YourIsland is built on [PixelPerch](https://github.com/Rover1218/PixelPerch) by
+Rover1218 (MIT), renamed and extended (the Advanced Dynamic Island edition).
+Some names stay PixelPerch on purpose; see "Names that stay".
 
 A Dynamic-Island-style notch and a taskbar replacement ("the dock") for
 Windows 11. One Rust program of about 2 MB, no framework, no web view. The
@@ -189,7 +193,7 @@ is installed only on a click.
 ## Making a release
 
 1. Everything committed, tests green, on the branch that is pushed.
-2. The update key is in `..\PixelPerch-Keys\update-key.txt`, next to the
+2. The update key is in `..\YourIsland-Keys\update-key.txt`, next to the
    repository, never inside it. **Never print, commit or upload it.** If it is
    lost, installed copies can't be updated any more. Don't run `make-keys.ps1`
    on a PC without it: that would make a different key.
@@ -199,10 +203,13 @@ is installed only on a click.
    both files. Without `-Publish` it only fills `dist\`.
 4. If it stops after the tag was pushed, create the release by hand with the
    files in `dist\`:
-   `gh release create vX.Y.Z dist\PixelPerch-Setup.exe dist\update.json --latest`.
+   `gh release create vX.Y.Z dist\YourIsland-Setup.exe dist\update.json --latest`.
 5. A release must always have both files, under exactly these names.
 
 ## The Microsoft Store's copy
+
+*This is the original PixelPerch's Store listing, kept for reference. YourIsland
+isn't in the Store.*
 
 Live since 2026-12-08: https://apps.microsoft.com/detail/9P2959VB9726. A new
 version is a GitHub release and one upload there (Partner Center, **Start
@@ -348,12 +355,36 @@ When trying things in the running app on somebody's PC:
 
 ## Advanced Dynamic Island edition
 
+### Names that stay
+
+The app is called YourIsland everywhere a person sees it, but these keep the
+old name, because something outside this repository depends on them:
+
+- `pixelperch.exe`, and the package identity `PixelPerch.Personal` with its
+  certificate `CN=PixelPerch Dev` (`setup/identity.rs`, `package\`,
+  `res\app.manifest`). The signed package names the exe, and its key was
+  destroyed: a new name means a new package, a new certificate and one more
+  administrator question for everybody. Windows' notification settings
+  therefore list the app as "PixelPerch".
+- The text an update is signed over, `"PixelPerch update"` (`update/offer.rs`,
+  `scripts\sign-update.ps1`).
+- The Microsoft Store copy (`--features store`, `src/store.rs`,
+  `scripts\store.ps1`, `package\store\`) is the original PixelPerch's listing.
+  It is not for YourIsland.
+- `PIXELPERCH_FEED` and `PIXELPERCH_PAGE`, the build-time variables.
+- Links to the original project and its author's sponsor page, and the
+  "Support PixelPerch" button, which goes there.
+
+YourIsland has its own single-instance mutex and window classes, so it doesn't
+poke a running PixelPerch. Run one of the two, not both: they would share the
+package identity and both hook the volume keys.
+
 What it adds is described for people in `docs\advanced-dynamic-island.md`.
 For coding:
 
 - **Windows' notification settings are only read, never changed**
   (`notifications/windows_settings.rs`). "Island only" means the person turned
-  an app's banners off in Windows themselves; PixelPerch pops up for it. Never
+  an app's banners off in Windows themselves; YourIsland pops up for it. Never
   delete notifications to hide them, and never claim the island catches every
   notification first: Windows has no such API.
 - **Calls** (`calls/`): see "Decisions already made". Phone Link has no public

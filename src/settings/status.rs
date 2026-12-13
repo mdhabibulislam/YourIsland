@@ -67,7 +67,7 @@ pub fn draw_setup(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, d: &Di
         y += LINE;
     }
     if island_unsafe(cfg, d.access) {
-        words(p, r, y, tr("PixelPerch can't read notifications yet: with banners off they would go unseen."), AMBER);
+        words(p, r, y, tr("YourIsland can't read notifications yet: with banners off they would go unseen."), AMBER);
         y += LINE;
     }
     buttons(
@@ -160,7 +160,7 @@ pub fn draw_simulate(p: &mut Painter, ptr: &Pointer, r: RectF, hits: &mut Vec<(R
 
 const PRIVACY: [&str; 5] = [
     k!("Notifications, calls and devices are read on this PC and never sent anywhere."),
-    k!("Nothing is counted or reported: PixelPerch has no telemetry."),
+    k!("Nothing is counted or reported: YourIsland has no telemetry."),
     k!("Kept notifications live in memory only and are gone when it quits."),
     k!("Diagnostics hold states, never what a notification or caller said."),
     k!("Windows' lock screen covers the island, so nothing of it shows there."),

@@ -99,7 +99,7 @@ fn task_lines(pinned: bool, windows: usize, end_task: bool) -> Vec<TaskLine> {
     v
 }
 
-/// A line of the dock's own right-click menu: PixelPerch's commands (also on
+/// A line of the dock's own right-click menu: YourIsland's commands (also on
 /// the tray icon's menu, which can be hidden), with the dock's own between.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DockLine {
@@ -183,7 +183,7 @@ fn windows_offers_end_task() -> bool {
 }
 
 /// The programs to end, each once, from the app's windows' (process id,
-/// program path). Never PixelPerch (`own`), and never Explorer: that would
+/// program path). Never YourIsland (`own`), and never Explorer: that would
 /// take the desktop and taskbar down; its windows are closed instead.
 fn to_end(running: &[(u32, &str)], own: u32) -> Vec<u32> {
     let mut v: Vec<u32> = Vec::new();
@@ -523,7 +523,7 @@ impl Host {
     }
 
     /// Right click on the dock itself, at (`x`, `y`) in bar `i` (client px).
-    /// PixelPerch's own commands are here as well as on the tray icon, so the
+    /// YourIsland's own commands are here as well as on the tray icon, so the
     /// icon can be hidden without losing Settings, Pause, Restart and Quit.
     pub(super) fn dock_menu(&mut self, i: usize, x: i32, y: i32) {
         let hides = self.cfg.hiding() != BarHide::Off;
